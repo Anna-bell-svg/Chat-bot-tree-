@@ -1,0 +1,30 @@
+import { WifiOff } from "lucide-react";
+import { useOnlineStatus } from "@/src/hooks/useOnlineStatus";
+import type { AppLanguage } from "@/src/lib/storage";
+
+interface OfflineIndicatorProps {
+  language: AppLanguage;
+}
+
+export function OfflineIndicator({ language }: OfflineIndicatorProps) {
+  const isOnline = useOnlineStatus();
+
+  if (isOnline) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="border-b border-[#E5C996] bg-[#FBF0DF] px-4 py-2 text-center text-sm font-medium text-[#8A3F06]"
+    >
+      <span className="inline-flex items-center justify-center gap-2">
+        <WifiOff className="h-4 w-4 shrink-0" />
+        <span>
+          {language === "en"
+            ? "Offline mode — saved chat and cached 3,000 Q&A remain available."
+            : "Đang mất mạng — bà con vẫn xem được lịch sử chat và 3.000 câu hỏi đã lưu."}
+        </span>
+      </span>
+    </div>
+  );
+}

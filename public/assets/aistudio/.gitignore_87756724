@@ -1,0 +1,24 @@
+# Ảnh huấn luyện và dữ liệu riêng tư (không đưa lên GitHub)
+data/
+raw_stem/
+raw_reject/
+metadata.csv
+
+# Trọng số và file trung gian nặng, tạo lại được bằng longan_ai.py
+longan_tf.keras
+longan_saved_model/
+longan_multi.pt
+longan_multi.onnx
+longan_multi.json
+longan_tf_meta.json
+longan_tf_test_errors.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Worker (Cloudflare) và Node
+worker/.wrangler/
+worker/.dev.vars
+node_modules/

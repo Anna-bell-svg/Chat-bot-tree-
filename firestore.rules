@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLabel(val) {
+      return val is string
+        && (val == 'choi_rong' || val == 'healthy' || val == 'khong_phai_la_nhan');
+    }
+
+    function isValidStatus(val) {
+      return val is string
+        && (val == 'ok' || val == 'uncertain' || val == 'not_leaf');
+    }
+
+    function isValidEngine(val) {
+      return val is string
+        && (val == 'mobilenet_tfjs' || val == 'cloud_ai' || val == 'hybrid');
+    }
+
+    function isValidSubmissionKind(val) {
+      return val is string
+        && (val == 'initial' || val == 'follow_up' || val == 'cross_check');
+    }
+
+    function isValidDeviceKind(val) {
+      return val is string
+        && (val == 'mobile' || val == 'tablet' || val == 'desktop');
+    }
+
+    function isValidConfidence(val) {
+      return val is number && val >= 0 && val <= 1;
+    }
+
+    function isValidFollowUpAnswer(val) {
+      return val is string && (val == 'yes' || val == 'no' || val == 'unknown');
+    }
+
+    function isValidFollowUpAnswers(ans) {
+      return ans is map
+        && ans.size() <= 4
+        && ans.keys().hasOnly([
+          'la_non_chum',
+          'choi_bien_dang',
+          'trieu_chung_khac',
+          'da_kiem_tra'
+        ])
+        && (!('la_non_chum' in ans) || isValidFollowUpAnswer(ans.la_non_chum))
+        && (!('choi_bien_dang' in ans) || isValidFollowUpAnswer(ans.choi_bien_dang))
+        && (!('trieu_chung_khac' in ans) || isValidFollowUpAnswer(ans.trieu_chung_khac))
+        && (!('da_kiem_tra' in ans) || isValidFollowUpAnswer(ans.da_kiem_tra));
+    }
+
+    function isValidObservations(list) {
+      return list is list
+        && list.size() <= 6
+        && (list.size() == 0 || (list[0] is string && list[0].size() >= 1 && list[0].size() <= 280));
+    }
+
+    function isValidPreviewDataUrl(url) {
+      return url is string
+        && url.size() >= 64
+        && url.size() <= 105000
+        && url.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidScreeningSubmission(data) {
+      return data is map
+        && data.keys().hasAll([
+          'submissionKind',
+          'label',
+          'confidence',
+          'status',
+          'engine',
+          'observations',
+          'consentGiven',
+          'isSample',
+          'deviceKind',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'submissionKind',
+          'parentSubmissionId',
+          'label',
+          'confidence',
+          'status',
+          'engine',
+          'observations',
+          'followUpAnswers',
+          'finalLabelAfterFollowUp',
+          'crossCheckLabel',
+          'crossCheckConfidence',
+          'previewDataUrl',
+          'consentGiven',
+          'isSample',
+          'deviceKind',
+          'createdAt'
+        ])
+        && isValidSubmissionKind(data.submissionKind)
+        && (!('parentSubmissionId' in data) || (
+          data.parentSubmissionId is string
+          && data.parentSubmissionId.size() >= 4
+          && data.parentSubmissionId.size() <= 128
+          && data.parentSubmissionId.matches('^[a-zA-Z0-9_\\-]+$')
+        ))
+        && isValidLabel(data.label)
+        && isValidConfidence(data.confidence)
+        && isValidStatus(data.status)
+        && isValidEngine(data.engine)
+        && isValidObservations(data.observations)
+        && (!('followUpAnswers' in data) || isValidFollowUpAnswers(data.followUpAnswers))
+        && (!('finalLabelAfterFollowUp' in data) || isValidLabel(data.finalLabelAfterFollowUp))
+        && (!('crossCheckLabel' in data) || isValidLabel(data.crossCheckLabel))
+        && (!('crossCheckConfidence' in data) || isValidConfidence(data.crossCheckConfidence))
+        && (!('previewDataUrl' in data) || isValidPreviewDataUrl(data.previewDataUrl))
+        && data.consentGiven is bool
+        && data.consentGiven == true
+        && data.isSample is bool
+        && data.isSample == false
+        && isValidDeviceKind(data.deviceKind)
+        && data.createdAt == request.time
+        && (!('parentSubmissionId' in data) || exists(/databases/$(database)/documents/screening_submissions/$(data.parentSubmissionId)));
+    }
+
+    // Write-only consented screening contributions (no public read/list/update/delete)
+    match /screening_submissions/{submissionId} {
+      allow create: if isValidId(submissionId) && isValidScreeningSubmission(incoming());
+      allow get, list, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "ScreeningSubmission": {
+      "title": "ScreeningSubmission",
+      "description": "Write-only screening contribution submitted with explicit user consent to improve witches'-broom detection on longan trees.",
+      "type": "object",
+      "properties": {
+        "submissionKind": {
+          "type": "string",
+          "enum": ["initial", "follow_up", "cross_check"],
+          "description": "Indicates whether this record is the initial screen, a symptom follow-up confirmation, or a cloud AI cross-check."
+        },
+        "parentSubmissionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional reference to the initial submission document ID when recording a follow-up or cross-check."
+        },
+        "label": {
+          "type": "string",
+          "enum": ["choi_rong", "healthy", "khong_phai_la_nhan"],
+          "description": "Primary predicted class key."
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Predicted confidence between 0 and 1."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "uncertain", "not_leaf"],
+          "description": "Screening decision status."
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["mobilenet_tfjs", "cloud_ai", "hybrid"],
+          "description": "Model source that generated this prediction."
+        },
+        "observations": {
+          "type": "array",
+          "description": "Short Vietnamese visual observations (max 6 items, each max 280 chars)."
+        },
+        "followUpAnswers": {
+          "type": "object",
+          "description": "Optional symptom confirmation answers (yes/no/unknown) for the 4 farmer questions."
+        },
+        "finalLabelAfterFollowUp": {
+          "type": "string",
+          "enum": ["choi_rong", "healthy", "khong_phai_la_nhan"],
+          "description": "Optional updated class key after symptom confirmation."
+        },
+        "crossCheckLabel": {
+          "type": "string",
+          "enum": ["choi_rong", "healthy", "khong_phai_la_nhan"],
+          "description": "Optional cross-check class key from cloud AI."
+        },
+        "crossCheckConfidence": {
+          "type": "number",
+          "description": "Optional cross-check confidence between 0 and 1."
+        },
+        "previewDataUrl": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 105000,
+          "pattern": "^data:image/jpeg;base64,[A-Za-z0-9+/=]+$",
+          "description": "Compact JPEG preview data URL (~35-70KB) for dataset verification; omitted on follow-up/cross-check records."
+        },
+        "consentGiven": {
+          "type": "boolean",
+          "description": "Must be true to confirm explicit user consent for sharing."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Must be false; built-in demo sample images are never uploaded."
+        },
+        "deviceKind": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"],
+          "description": "Broad form factor used to capture or test the image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned Firestore timestamp (must match request.time)."
+        }
+      },
+      "required": [
+        "submissionKind",
+        "label",
+        "confidence",
+        "status",
+        "engine",
+        "observations",
+        "consentGiven",
+        "isSample",
+        "deviceKind",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/screening_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ScreeningSubmission" },
+      "description": "Write-only collection storing consented field screening results, symptom follow-up confirmations, and compact JPEG previews. Public read, list, update, and delete are strictly denied."
+    }
+  }
+}

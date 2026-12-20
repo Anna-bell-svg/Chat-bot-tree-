@@ -1,0 +1,6 @@
+{
+  "name": "Nhãn Xanh",
+  "description": "Ứng dụng sàng lọc bệnh lá nhãn bằng AI và trợ lý tư vấn chăm sóc cây nhãn tiếng Việt.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
