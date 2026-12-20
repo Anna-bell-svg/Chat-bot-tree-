@@ -239,7 +239,7 @@ const VI: TranslationBundle = {
     retake: "Chụp lại",
     resultHeading: "Kết quả kiểm tra ban đầu",
     confidenceLabel: "Mức độ chắc chắn",
-    adviceHeading: "Lời khuyên cho bà con",
+    adviceHeading: "Khuyến nghị cho bà con",
     observationsHeading: "Những dấu hiệu nhìn thấy",
     crossCheckDone: "Kết quả đối chiếu thêm",
     crossCheckPrompt:

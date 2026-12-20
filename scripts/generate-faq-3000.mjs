@@ -466,7 +466,7 @@ const CATEGORIES = [
       {
         qVi: (a, b) => `Nên đặt câu hỏi ngắn gọn thế nào liên quan tới ${a} ${b}?`,
         qEn: (a, b) => `How can I ask a clear question about ${a} ${b}?`,
-        aVi: (a, b) => `Bạn chỉ cần nói rõ: cây nhãn mấy tuổi, đang giai đoạn ra đọt hay mang trái, mới thấy trên mấy cành và đã đánh dấu chưa. Cách mô tả cụ thể luôn dễ nhận lời khuyên sát thực tế nhất.`,
+        aVi: (a, b) => `Bạn chỉ cần nói rõ: cây nhãn mấy tuổi, đang giai đoạn ra đọt hay mang trái, mới thấy trên mấy cành và đã đánh dấu chưa. Cách mô tả cụ thể luôn dễ nhận khuyến nghị sát thực tế nhất.`,
         aEn: (a, b) => `Simply share tree age, current growth stage (flush vs fruiting), how many branches look unusual, and whether you have tagged them. Specific context earns the most practical answers.`,
       },
       {
