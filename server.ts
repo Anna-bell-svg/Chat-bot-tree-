@@ -895,10 +895,14 @@ async function startServer() {
               next();
               return;
             }
-            cachedClientJs = result.code.replace(
-              "await wsTransport.connect(handlers);",
-              "return;"
-            );
+            cachedClientJs = result.code
+              .replace("await wsTransport.connect(handlers);", "return;")
+              .replace("await wsTransport.disconnect();", "return;")
+              .replace("wsTransport.send(data);", "return;")
+              .replace(
+                "ws.send(JSON.stringify(data));",
+                "if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(data));"
+              );
           }
           res.setHeader("Cache-Control", "no-store");
           res.status(200).type("application/javascript").send(cachedClientJs);
