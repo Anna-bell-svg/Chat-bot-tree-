@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "crypto";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -119,10 +120,33 @@ const ANALYZE_SCHEMA = {
       type: "array",
       items: { type: "string" },
       description:
-        "2-4 nhận xét ngắn gọn bằng tiếng Việt về đặc điểm quan sát được trong ảnh.",
+        "2-4 nhận xét ngắn gọn về đặc điểm quan sát được trong ảnh.",
+    },
+    contextUsed: {
+      type: "boolean",
+      description:
+        "true nếu có thông tin hữu ích từ cuộc trò chuyện được kết hợp để điều chỉnh độ giống %; false nếu chưa có hoặc không liên quan.",
+    },
+    contextSummary: {
+      type: "string",
+      description:
+        "1 câu ngắn tóm tắt thông tin từ cuộc trò chuyện đã được kết hợp (để trống nếu contextUsed là false).",
+    },
+    detailedExplanation: {
+      type: "string",
+      description:
+        "Phân tích chi tiết dễ hiểu gồm 3 phần ngắn (dấu hiệu thấy trong ảnh, đối chiếu với lời kể bên trò chuyện, và việc cần làm tiếp theo; tuyệt đối không kê liều thuốc hóa học).",
     },
   },
-  required: ["label", "confidence", "probabilities", "observations"],
+  required: [
+    "label",
+    "confidence",
+    "probabilities",
+    "observations",
+    "contextUsed",
+    "contextSummary",
+    "detailedExplanation",
+  ],
 };
 
 const CHAT_SYSTEM_BASE =
@@ -186,15 +210,241 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+// Developer Mode authentication (server-verified; no hardcoded client secrets)
+const DEV_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+const DEV_RATE_WINDOW_MS = 10 * 60 * 1000;
+const DEV_MAX_FAILED_ATTEMPTS = 8;
+
+let claimedDevPasscodeHash: { salt: string; hash: string } | null = null;
+const devSessions = new Map<string, number>();
+const devFailedAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function hashPasscode(passcode: string, saltHex?: string): { salt: string; hash: string } {
+  const salt = saltHex || crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(passcode, salt, 64).toString("hex");
+  return { salt, hash: derived };
+}
+
+function timingSafeTextEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a, "utf8").digest();
+  const hashB = crypto.createHash("sha256").update(b, "utf8").digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim().length > 0) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.socket.remoteAddress || "unknown";
+}
+
+function pruneExpiredSessions(): void {
+  const now = Date.now();
+  for (const [token, expiresAt] of devSessions.entries()) {
+    if (expiresAt <= now) {
+      devSessions.delete(token);
+    }
+  }
+}
+
+function issueDevToken(): { token: string; expiresInMs: number } {
+  pruneExpiredSessions();
+  const token = crypto.randomBytes(32).toString("base64url");
+  devSessions.set(token, Date.now() + DEV_SESSION_TTL_MS);
+  return { token, expiresInMs: DEV_SESSION_TTL_MS };
+}
+
+function extractBearerToken(req: express.Request): string | null {
+  const auth = req.headers.authorization;
+  if (typeof auth !== "string" || !auth.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = auth.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
+function verifyDevSession(req: express.Request): string | null {
+  pruneExpiredSessions();
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const expiresAt = devSessions.get(token);
+  if (!expiresAt || expiresAt <= Date.now()) {
+    devSessions.delete(token);
+    return null;
+  }
+  return token;
+}
+
+function getEnvPasscode(): string {
+  return (process.env.DEV_MODE_PASSCODE || "").trim();
+}
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const entry = devFailedAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    devFailedAttempts.delete(ip);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= DEV_MAX_FAILED_ATTEMPTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
+    };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function recordFailedAttempt(ip: string): void {
+  const now = Date.now();
+  const entry = devFailedAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    devFailedAttempts.set(ip, { count: 1, resetAt: now + DEV_RATE_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+app.get("/api/dev/config", (_req, res) => {
+  const envConfigured = getEnvPasscode().length > 0;
+  res.json({
+    envConfigured,
+    setupRequired: !envConfigured && claimedDevPasscodeHash === null,
+  });
+});
+
+app.post("/api/dev/setup", (req, res) => {
+  const rawLang = (req.body as { language?: string } | undefined)?.language;
+  const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
+  if (getEnvPasscode().length > 0 || claimedDevPasscodeHash !== null) {
+    res.status(409).json({
+      error:
+        lang === "en"
+          ? "Developer passcode is already configured."
+          : "Mật khẩu chế độ nhà phát triển đã được thiết lập.",
+    });
+    return;
+  }
+  const passcode = String(
+    (req.body as { passcode?: unknown } | undefined)?.passcode || ""
+  ).trim();
+  if (passcode.length < 6 || passcode.length > 64) {
+    res.status(400).json({
+      error:
+        lang === "en"
+          ? "Passcode must be between 6 and 64 characters."
+          : "Mật khẩu phải dài từ 6 đến 64 ký tự.",
+    });
+    return;
+  }
+  claimedDevPasscodeHash = hashPasscode(passcode);
+  const session = issueDevToken();
+  res.status(201).json(session);
+});
+
+app.post("/api/dev/verify", (req, res) => {
+  const rawLang = (req.body as { language?: string } | undefined)?.language;
+  const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(ip);
+  if (!limit.allowed) {
+    res.status(429).json({
+      error:
+        lang === "en"
+          ? `Too many failed attempts. Try again in ${limit.retryAfterSec}s.`
+          : `Nhập sai quá nhiều lần. Vui lòng thử lại sau ${limit.retryAfterSec} giây.`,
+    });
+    return;
+  }
+
+  const passcode = String(
+    (req.body as { passcode?: unknown } | undefined)?.passcode || ""
+  ).trim();
+  if (!passcode) {
+    res.status(400).json({
+      error:
+        lang === "en"
+          ? "Please enter the developer passcode."
+          : "Vui lòng nhập mật khẩu nhà phát triển.",
+    });
+    return;
+  }
+
+  const envPasscode = getEnvPasscode();
+  let ok = false;
+  if (envPasscode.length > 0) {
+    ok = timingSafeTextEqual(passcode, envPasscode);
+  } else if (claimedDevPasscodeHash) {
+    const candidate = hashPasscode(passcode, claimedDevPasscodeHash.salt);
+    ok = timingSafeTextEqual(candidate.hash, claimedDevPasscodeHash.hash);
+  } else {
+    res.status(409).json({
+      error:
+        lang === "en"
+          ? "Developer passcode is not set yet."
+          : "Chưa thiết lập mật khẩu chế độ nhà phát triển.",
+      setupRequired: true,
+    });
+    return;
+  }
+
+  if (!ok) {
+    recordFailedAttempt(ip);
+    res.status(401).json({
+      error:
+        lang === "en"
+          ? "Incorrect passcode. Please try again."
+          : "Mật khẩu chưa đúng. Vui lòng thử lại.",
+    });
+    return;
+  }
+
+  devFailedAttempts.delete(ip);
+  res.json(issueDevToken());
+});
+
+app.get("/api/dev/status", (req, res) => {
+  const token = verifyDevSession(req);
+  if (!token) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  res.json({
+    version: "0.2.0",
+    service: "nhan-xanh",
+    nodeVersion: process.version,
+    uptimeSeconds: Math.round(process.uptime()),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    envPasscodeConfigured: getEnvPasscode().length > 0,
+    activeSessions: devSessions.size,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.post("/api/dev/logout", (req, res) => {
+  const token = extractBearerToken(req);
+  if (token) {
+    devSessions.delete(token);
+  }
+  res.json({ ok: true });
+});
+
 app.post("/api/analyze", async (req, res) => {
   const rawLang = (req.body as { language?: string } | undefined)?.language;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
   try {
-    const { mimeType, data, threshold: rawThreshold } = req.body as {
+    const {
+      mimeType,
+      data,
+      threshold: rawThreshold,
+      chatContext: rawChatContext,
+    } = req.body as {
       mimeType?: string;
       data?: string;
       threshold?: number;
       language?: "vi" | "en";
+      chatContext?: Array<{ role?: string; text?: string }>;
     };
 
     if (typeof mimeType !== "string" || !ALLOWED_MIME_TYPES.has(mimeType)) {
@@ -224,6 +474,32 @@ app.post("/api/analyze", async (req, res) => {
         ? rawThreshold
         : DEFAULT_CONF_THRESHOLD;
 
+    const cleanChatContext = Array.isArray(rawChatContext)
+      ? rawChatContext
+          .filter(
+            (m): m is { role: "user" | "assistant"; text: string } =>
+              (m?.role === "user" || m?.role === "assistant") &&
+              typeof m?.text === "string" &&
+              m.text.trim().length > 0
+          )
+          .slice(-12)
+          .map((m) => ({
+            role: m.role,
+            text: m.text.trim().slice(0, 400),
+          }))
+      : [];
+
+    const hasChatContext = cleanChatContext.length > 0;
+    const formattedChatContext = hasChatContext
+      ? cleanChatContext
+          .map((m) =>
+            lang === "en"
+              ? `${m.role === "user" ? "Grower" : "Assistant"}: ${m.text}`
+              : `${m.role === "user" ? "Bà con" : "Trợ lý"}: ${m.text}`
+          )
+          .join("\n")
+      : "";
+
     const base64Payload = data.replace(
       /^data:image\/[a-zA-Z0-9+.-]+;base64,/,
       ""
@@ -239,6 +515,17 @@ app.post("/api/analyze", async (req, res) => {
       return;
     }
 
+    const thrLabel = threshold.toFixed(2);
+    const viSystemInstruction = `${ANALYZE_SYSTEM_INSTRUCTION.replace("0.70", thrLabel)}
+
+Bổ sung nhiệm vụ liên thông giữa mục Sàng lọc (camera) và mục Trò chuyện:
+7. Nếu có thông tin lịch sử trò chuyện liên quan tới triệu chứng cây nhãn (lá non xoăn, chồi mọc chụm, màu lá, giống nhãn, thời tiết, số ngày xuất hiện...), hãy kết hợp hợp lý cùng đặc điểm nhìn thấy trong ảnh để ước lượng độ giống % sát thực tế hơn. Nếu ảnh rõ ràng KHÔNG phải lá nhãn thì vẫn xếp lớp khong_phai_la_nhan bất kể lời kể.
+8. Đặt contextUsed = true và viết contextSummary (1 câu tiếng Việt ngắn gọn nêu rõ đã kết hợp manh mối nào từ lời kể). Nếu không có lịch sử hoặc nội dung không liên quan đến tình trạng cây, đặt contextUsed = false và contextSummary = "".
+9. detailedExplanation phải viết bằng tiếng Việt ấm áp, gần gũi, dễ đọc trên điện thoại cho bà con (xưng mình, gọi bà con), chia rõ 3 đoạn ngắn:
+   - Dấu hiệu nhìn thấy trong ảnh: mô tả khách quan hình dáng lá, chồi, màu sắc, ánh sáng/độ nét.
+   - Đối chiếu với thông tin trò chuyện: so sánh ảnh với điều bà con đã chia sẻ (nếu chưa có trò chuyện thì ghi ngắn gọn là chưa có mô tả trước đó, bà con có thể kể thêm để mình đối chiếu kỹ hơn).
+   - Việc cần làm tiếp theo: hướng dẫn kiểm tra thực tế/chụp thêm góc rõ hơn; nếu nghi chổi rồng hoặc có dấu hiệu lạ khác thì luôn khuyến nghị báo cán bộ khuyến nông địa phương trước khi cắt tỉa hay xử lý. Tuyệt đối KHÔNG kê liều lượng thuốc hóa học.`;
+
     const englishSystemInstruction = `You are a longan (Dimocarpus longan) leaf screening system helping growers spot early signs of witches' broom disease.
 Classify the input photo into EXACTLY ONE of these 3 internal class keys:
 - choi_rong: Suspected witches' broom (young leaves are small, narrow, wrinkled, curled, tightly clustered like a broom, distorted young shoots, pale yellow-green).
@@ -249,15 +536,30 @@ Required rules:
 1. Return valid JSON matching the schema.
 2. probabilities must estimate [0, 1] values for ALL 3 keys (choi_rong, healthy, khong_phai_la_nhan) summing to ~1.
 3. label must match the highest probability and confidence must match it.
-4. If the photo is blurry, too far, backlit, or shows other symptoms (fungal spots, mildew, nutrient issues), lower confidence below 0.70 and note it clearly in observations.
+4. If the photo is blurry, too far, backlit, or shows other symptoms (fungal spots, mildew, nutrient issues), lower confidence below ${thrLabel} and note it clearly in observations.
 5. observations must contain 2 to 4 concise, objective observations in clear plain ENGLISH describing what is visible in the image.
-6. This is an initial screening only, not an official diagnosis.`;
+6. This is an initial screening only, not an official diagnosis.
+7. If recent chat context describes relevant longan symptoms (curled young leaves, bunched shoots, leaf color, variety, weather, duration), blend those clues thoughtfully with the visual evidence when estimating the 3-class probabilities. If the image is clearly NOT a longan leaf, still classify it as khong_phai_la_nhan.
+8. Set contextUsed = true and write a concise 1-sentence contextSummary noting which chat clues were factored in. If there is no chat history or it is unrelated to tree symptoms, set contextUsed = false and contextSummary = "".
+9. Write detailedExplanation in warm, clear, plain ENGLISH organized into 3 short sections:
+   - What is visible in the photo
+   - Comparison with chat notes (or note that no prior chat details were shared yet and the grower can describe more)
+   - Recommended next steps (always recommend consulting a local agricultural extension officer if witches' broom or unusual symptoms are suspected; NEVER prescribe chemical dosages).`;
+
+    const promptText =
+      lang === "en"
+        ? hasChatContext
+          ? `Recent chat conversation (use relevant symptom clues alongside the image):\n${formattedChatContext}\n\nAnalyze the attached image across the 3 classes (choi_rong, healthy, khong_phai_la_nhan) and return JSON in plain English.`
+          : "No prior chat history yet. Analyze this image purely from visual cues across the 3 classes (choi_rong, healthy, khong_phai_la_nhan) and return JSON in plain English."
+        : hasChatContext
+          ? `Thông tin từ cuộc trò chuyện gần đây (kết hợp cùng ảnh nếu liên quan triệu chứng cây nhãn):\n${formattedChatContext}\n\nHãy phân tích ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.`
+          : "Chưa có lịch sử trò chuyện trước đó. Hãy phân tích ảnh thuần từ hình ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.";
 
     const ai = getAiClient();
     const interaction = await ai.interactions.create({
       model: GEMINI_MODEL,
       system_instruction:
-        lang === "en" ? englishSystemInstruction : ANALYZE_SYSTEM_INSTRUCTION,
+        lang === "en" ? englishSystemInstruction : viSystemInstruction,
       input: [
         {
           type: "image",
@@ -266,10 +568,7 @@ Required rules:
         },
         {
           type: "text",
-          text:
-            lang === "en"
-              ? "Analyze this image across the 3 classes (choi_rong, healthy, khong_phai_la_nhan), write observations in plain English, and return JSON."
-              : "Hãy phân tích ảnh này theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét bằng tiếng Việt dễ hiểu và trả về JSON.",
+          text: promptText,
         },
       ],
       generation_config: {
@@ -299,6 +598,9 @@ Required rules:
       confidence?: number;
       probabilities?: Partial<Record<ActiveClassKey, number>>;
       observations?: string[];
+      contextUsed?: boolean;
+      contextSummary?: string;
+      detailedExplanation?: string;
     };
     try {
       parsed = JSON.parse(rawText);
@@ -379,6 +681,18 @@ Required rules:
           .slice(0, 4)
       : [];
 
+    const contextUsed =
+      hasChatContext &&
+      parsed.contextUsed === true &&
+      typeof parsed.contextSummary === "string" &&
+      parsed.contextSummary.trim().length > 0;
+    const contextSummary = contextUsed ? parsed.contextSummary!.trim() : "";
+    const detailedExplanation =
+      typeof parsed.detailedExplanation === "string" &&
+      parsed.detailedExplanation.trim().length > 0
+        ? parsed.detailedExplanation.trim()
+        : "";
+
     res.json({
       label: primary.label,
       name: lang === "en" ? enNames[primaryKey] : DISEASE_INFO[primaryKey].name,
@@ -389,6 +703,9 @@ Required rules:
       top3,
       probs,
       threshold,
+      contextUsed,
+      contextSummary,
+      detailedExplanation,
     });
   } catch (err) {
     const formatted = formatApiError(err);
@@ -543,10 +860,53 @@ async function startServer() {
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
+    let isCloudRunProxy = false;
+    try {
+      if (process.env.APP_URL) {
+        isCloudRunProxy = /\.run\.app$/i.test(
+          new URL(process.env.APP_URL).hostname
+        );
+      }
+    } catch {
+      isCloudRunProxy = false;
+    }
+    const disableHmr = process.env.DISABLE_HMR === "true" || isCloudRunProxy;
+    if (disableHmr) {
+      process.env.DISABLE_HMR = "true";
+    }
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(disableHmr ? { hmr: false, ws: false, watch: null } : {}),
+      },
       appType: "spa",
     });
+    if (disableHmr) {
+      let cachedClientJs: string | null = null;
+      app.use(async (req, res, next) => {
+        if (!req.url || req.url.split("?")[0] !== "/@vite/client") {
+          next();
+          return;
+        }
+        try {
+          if (!cachedClientJs) {
+            const result = await vite.transformRequest("/@vite/client");
+            if (!result?.code) {
+              next();
+              return;
+            }
+            cachedClientJs = result.code.replace(
+              "await wsTransport.connect(handlers);",
+              "return;"
+            );
+          }
+          res.setHeader("Cache-Control", "no-store");
+          res.status(200).type("application/javascript").send(cachedClientJs);
+        } catch {
+          next();
+        }
+      });
+    }
     app.use(vite.middlewares);
   }
 

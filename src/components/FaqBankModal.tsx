@@ -22,6 +22,7 @@ import type { AppLanguage } from "@/src/lib/storage";
 interface FaqBankModalProps {
   open: boolean;
   language: AppLanguage;
+  devModeActive?: boolean;
   onClose: () => void;
   onSelectQuestion: (question: string, answer: string) => void;
 }
@@ -31,6 +32,7 @@ const PAGE_SIZE = 30;
 export function FaqBankModal({
   open,
   language,
+  devModeActive = false,
   onClose,
   onSelectQuestion,
 }: FaqBankModalProps) {
@@ -108,20 +110,20 @@ export function FaqBankModal({
         isEn ? "3,000 Longan Q&A Library" : "Ngân hàng 3.000 câu hỏi về nhãn"
       }
     >
-      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E4DCCB] bg-[#FBF8F1] shadow-2xl sm:max-h-[88dvh] sm:rounded-3xl">
+      <div className="pb-safe flex max-h-[95dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E4DCCB] bg-[#FBF8F1] shadow-2xl sm:max-h-[88dvh] sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E4DCCB] bg-white px-4 py-4 sm:px-6">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E7F1EA] text-[#24613A]">
+        <div className="flex items-start justify-between gap-2.5 border-b border-[#E4DCCB] bg-white px-3.5 py-3 min-[361px]:gap-3 min-[361px]:px-4 min-[361px]:py-4 sm:px-6">
+          <div className="flex min-w-0 items-start gap-2.5 min-[361px]:gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1EA] text-[#24613A] min-[361px]:h-11 min-[361px]:w-11 min-[361px]:rounded-2xl">
               <BookOpen className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="font-serif text-xl font-semibold leading-tight text-[#1F241E] sm:text-2xl">
+            <div className="min-w-0">
+              <h2 className="font-serif text-lg font-semibold leading-tight text-[#1F241E] min-[361px]:text-xl sm:text-2xl">
                 {isEn
                   ? "3,000 Longan Q&A Library"
                   : "Ngân hàng 3.000 câu hỏi"}
               </h2>
-              <p className="mt-0.5 text-sm leading-snug text-[#525B50]">
+              <p className="short-hide mt-0.5 text-xs leading-snug text-[#525B50] min-[361px]:text-sm">
                 {isEn
                   ? "Instant offline answers — uses zero AI quota."
                   : "Trả lời tức thì ngay trong khung chat — không tốn lượt AI."}
@@ -132,16 +134,16 @@ export function FaqBankModal({
             type="button"
             onClick={onClose}
             aria-label={isEn ? "Close" : "Đóng"}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E4DCCB] bg-[#FBF8F1] text-[#1F241E] transition hover:bg-[#F3EDE0]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E4DCCB] bg-[#FBF8F1] text-[#1F241E] transition hover:bg-[#F3EDE0] min-[361px]:h-11 min-[361px]:w-11"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Search + Export actions */}
-        <div className="space-y-3 border-b border-[#E4DCCB] bg-white/80 px-4 py-3 sm:px-6">
+        <div className="space-y-2.5 border-b border-[#E4DCCB] bg-white/80 px-3.5 py-2.5 min-[361px]:space-y-3 min-[361px]:px-4 min-[361px]:py-3 sm:px-6">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6B7366]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7366] min-[361px]:left-3.5 min-[361px]:h-5 min-[361px]:w-5" />
             <input
               type="search"
               value={query}
@@ -151,7 +153,7 @@ export function FaqBankModal({
                   ? "Search symptoms, pruning, rain, photos, varieties..."
                   : "Tìm theo từ khóa: xoăn lá, mùa mưa, ngược sáng, nhãn xuồng..."
               }
-              className="min-h-[48px] w-full rounded-xl border border-[#CFC4AE] bg-white pl-11 pr-10 text-base text-[#1F241E] placeholder:text-[#7A7E75] focus:border-[#24613A] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[#CFC4AE] bg-white pl-9 pr-10 text-base text-[#1F241E] placeholder:text-[#7A7E75] focus:border-[#24613A] focus:outline-none min-[361px]:min-h-[48px] min-[361px]:pl-11"
             />
             {query ? (
               <button
@@ -215,14 +217,16 @@ export function FaqBankModal({
                     <Download className="h-3.5 w-3.5 text-[#24613A]" />
                     <span>{isEn ? "Export CSV" : "Tải CSV (Excel)"}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadFaqJson(dataset)}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CFC4AE] bg-[#FBF8F1] px-2.5 text-xs font-semibold text-[#1F241E] transition hover:border-[#24613A] hover:bg-[#E7F1EA]"
-                  >
-                    <FileJson className="h-3.5 w-3.5 text-[#24613A]" />
-                    <span>JSON</span>
-                  </button>
+                  {devModeActive ? (
+                    <button
+                      type="button"
+                      onClick={() => downloadFaqJson(dataset)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#C6D8CB] bg-[#E7F1EA] px-2.5 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A]"
+                    >
+                      <FileJson className="h-3.5 w-3.5 text-[#24613A]" />
+                      <span>JSON</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </>
@@ -230,7 +234,7 @@ export function FaqBankModal({
         </div>
 
         {/* List body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        <div className="flex-1 overflow-y-auto px-3.5 py-3 min-[361px]:px-4 min-[361px]:py-4 sm:px-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-[#525B50]">
               <Loader2 className="h-7 w-7 animate-spin text-[#24613A]" />

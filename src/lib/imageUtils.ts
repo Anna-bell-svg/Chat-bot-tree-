@@ -13,7 +13,9 @@ const MAX_SHARE_DATA_URL_LEN = 98000;
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (/^https?:\/\//i.test(src)) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Không thể đọc tệp ảnh này. Vui lòng chọn ảnh khác."));
     img.src = src;
@@ -68,7 +70,9 @@ function buildCompactSharePreview(img: HTMLImageElement): string | null {
 }
 
 export async function prepareImageFromFile(file: File): Promise<PreparedImage> {
-  if (!file.type.startsWith("image/")) {
+  const isImageMime = file.type.startsWith("image/");
+  const isImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name);
+  if (!isImageMime && !isImageExt) {
     throw new Error("Vui lòng chọn đúng tệp ảnh (JPEG, PNG hoặc WEBP).");
   }
   const objectUrl = URL.createObjectURL(file);

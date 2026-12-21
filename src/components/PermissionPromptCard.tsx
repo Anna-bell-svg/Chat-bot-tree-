@@ -80,7 +80,7 @@ export function PermissionPromptCard({
       onClick={onClose}
     >
       <div
-        className="card-elevated pb-safe w-full max-w-md rounded-3xl border border-[#E4DCCB] bg-[#FBF8F1] p-5 text-[#1F241E] sm:p-6"
+        className="card-elevated pb-safe max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#E4DCCB] bg-[#FBF8F1] p-4 text-[#1F241E] min-[361px]:p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar: icon + VI/EN switcher + close */}

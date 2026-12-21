@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { DeveloperModeModal } from "@/src/components/DeveloperModeModal";
 import { ErrorBoundary } from "@/src/components/ErrorBoundary";
 import {
   MobileBottomNav,
@@ -23,6 +24,7 @@ import {
   prepareImageFromUrl,
   type PreparedImage,
 } from "@/src/lib/imageUtils";
+import { countTesterImages } from "@/src/lib/testerLibraryDb";
 import {
   clearChatHistory,
   loadChatHistory,
@@ -73,6 +75,9 @@ export default function App() {
     return params.get("faq") === "1";
   });
   const [language, setLanguage] = useState<AppLanguage>(() => loadLanguage());
+  // Held strictly in React memory (never persisted to localStorage/sessionStorage).
+  const [devToken, setDevToken] = useState<string | null>(null);
+  const [devModalOpen, setDevModalOpen] = useState(false);
   const [permissionDialog, setPermissionDialog] =
     useState<PermissionDialogState | null>(null);
   const pendingTargetRef = useRef<MainTab>("screening");
@@ -85,6 +90,7 @@ export default function App() {
   const [localModelLoading, setLocalModelLoading] = useState(false);
   const [localModelError, setLocalModelError] = useState<string | null>(null);
   const [threshold, setThreshold] = useState<number>(DEFAULT_CONF_THRESHOLD);
+  const [testerImageCount, setTesterImageCount] = useState<number>(0);
 
   const [preparedImage, setPreparedImage] = useState<PreparedImage | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -110,6 +116,7 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     loadChatHistory()
   );
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
@@ -124,6 +131,23 @@ export default function App() {
   useEffect(() => {
     saveChatHistory(messages);
   }, [messages]);
+
+  useEffect(() => {
+    if (!devToken) return;
+    let active = true;
+    void countTesterImages().then((count) => {
+      if (active) setTesterImageCount(count);
+    });
+    return () => {
+      active = false;
+    };
+  }, [devToken]);
+
+  useEffect(() => {
+    if (activeTab === "chat" && unreadChatCount > 0) {
+      setUnreadChatCount(0);
+    }
+  }, [activeTab, unreadChatCount]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -161,6 +185,41 @@ export default function App() {
   const handleChangeLanguage = (next: AppLanguage) => {
     setLanguage(next);
     saveLanguage(next);
+  };
+
+  const handleChangeTab = (next: MainTab) => {
+    setActiveTab(next);
+    if (next === "chat") {
+      setUnreadChatCount(0);
+    }
+  };
+
+  const handleDevLogout = () => {
+    const token = devToken;
+    setDevToken(null);
+    if (token) {
+      void fetch("/api/dev/logout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {
+        // Ignore network errors on logout cleanup.
+      });
+    }
+  };
+
+  const handleOpenDevWorkbench = () => {
+    setDevModalOpen(false);
+    setActiveTab("screening");
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      const el = document.getElementById("dev-testing-workbench");
+      el?.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 80);
   };
 
   const openPickerImmediate = (kind: "camera" | "photos", target: MainTab) => {
@@ -237,7 +296,21 @@ export default function App() {
     setLocalModelError(null);
   };
 
-  const callCloudAnalyze = async (img: PreparedImage) => {
+  const buildChatContextForAnalyze = (sourceMessages: ChatMessage[]) =>
+    sourceMessages
+      .filter(
+        (m) => !m.scanLoading && !m.scanError && m.text.trim().length > 0
+      )
+      .slice(-12)
+      .map((m) => ({
+        role: m.role,
+        text: m.text.trim().slice(0, 400),
+      }));
+
+  const callCloudAnalyze = async (
+    img: PreparedImage,
+    chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
+  ) => {
     const response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -246,6 +319,7 @@ export default function App() {
         data: img.base64Data,
         threshold,
         language,
+        chatContext,
       }),
     });
 
@@ -266,7 +340,8 @@ export default function App() {
 
   const classifyImageShared = async (
     img: PreparedImage,
-    fileName: string
+    fileName: string,
+    chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
   ): Promise<ScanResult> => {
     const localReady = Boolean(getLoadedLocalModel());
     if (localReady) {
@@ -292,7 +367,7 @@ export default function App() {
       };
     }
 
-    const payload = await callCloudAnalyze(img);
+    const payload = await callCloudAnalyze(img, chatContext);
     return {
       id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       createdAt: new Date().toISOString(),
@@ -307,6 +382,9 @@ export default function App() {
       top3: payload.top3 || [],
       probs: payload.probs,
       source: "cloud_ai",
+      contextUsed: Boolean(payload.contextUsed),
+      contextSummary: payload.contextSummary || "",
+      detailedExplanation: payload.detailedExplanation || "",
     };
   };
 
@@ -439,9 +517,41 @@ export default function App() {
     initialDocIdRef.current = null;
 
     try {
-      const scan = await classifyImageShared(img, fileName);
+      const chatContext = buildChatContextForAnalyze(messages);
+      const rawScan = await classifyImageShared(img, fileName, chatContext);
+      const scan: ScanResult = { ...rawScan, chatSynced: true };
+      const t = getTranslations(language);
+      const now = new Date().toISOString();
+      const userMsgId = `simg_${Date.now()}`;
+      const assistantMsgId = `sres_${Date.now() + 1}`;
+      const summaryHeader = `${t.chat.resultCardLabel}: ${scan.name} (${formatPercent(scan.confidence)}).`;
+      const contextLine =
+        scan.contextUsed && scan.contextSummary
+          ? `\n${language === "en" ? "Combined with chat notes" : "Kết hợp thông tin trò chuyện"}: ${scan.contextSummary}`
+          : "";
+      const bodyText = scan.detailedExplanation || scan.message;
+
+      const syncedUserMsg: ChatMessage = {
+        id: userMsgId,
+        role: "user",
+        text: isSample
+          ? `${t.chat.defaultImagePrompt} (${fileName})`
+          : t.chat.defaultImagePrompt,
+        imageThumb: img.thumbDataUrl,
+        createdAt: now,
+      };
+      const syncedBotMsg: ChatMessage = {
+        id: assistantMsgId,
+        role: "assistant",
+        text: `${summaryHeader}${contextLine}\n\n${bodyText}`,
+        createdAt: now,
+        scanResult: scan,
+      };
+
       setCurrentResult(scan);
       setChatContextResult(scan);
+      setMessages((prev) => [...prev, syncedUserMsg, syncedBotMsg]);
+      setUnreadChatCount((prev) => prev + 1);
       setIsAnalyzing(false);
       void uploadInitialScan(scan, img, isSample);
     } catch (err) {
@@ -499,8 +609,15 @@ export default function App() {
     chatScanMetaRef.current.set(assistantMsgId, { img, docId: null });
 
     try {
-      const scan = await classifyImageShared(img, file.name);
+      const chatContext = buildChatContextForAnalyze(messages);
+      const scan = await classifyImageShared(img, file.name, chatContext);
       setChatContextResult(scan);
+      setCurrentResult(scan);
+      const contextLine =
+        scan.contextUsed && scan.contextSummary
+          ? `\n${language === "en" ? "Combined with chat notes" : "Kết hợp thông tin trò chuyện"}: ${scan.contextSummary}`
+          : "";
+      const bodyText = scan.detailedExplanation || scan.message;
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId
@@ -508,7 +625,7 @@ export default function App() {
                 ...m,
                 scanLoading: false,
                 scanResult: scan,
-                text: `${t.chat.resultCardLabel}: ${scan.name} (${formatPercent(scan.confidence)}). ${scan.message}`,
+                text: `${t.chat.resultCardLabel}: ${scan.name} (${formatPercent(scan.confidence)}).${contextLine}\n\n${bodyText}`,
                 uploadState: { status: "idle" },
               }
             : m
@@ -545,7 +662,8 @@ export default function App() {
     try {
       const imgToCheck =
         preparedImage || (await prepareImageFromUrl(scan.imageThumb));
-      const payload = await callCloudAnalyze(imgToCheck);
+      const chatContext = buildChatContextForAnalyze(messages);
+      const payload = await callCloudAnalyze(imgToCheck, chatContext);
       const crossCheck: CrossCheckResult = {
         label: payload.label!,
         name: payload.name!,
@@ -555,7 +673,19 @@ export default function App() {
         checkedAt: new Date().toISOString(),
       };
 
-      const updated: ScanResult = { ...scan, crossCheck };
+      const updated: ScanResult = {
+        ...scan,
+        crossCheck,
+        ...(payload.detailedExplanation
+          ? { detailedExplanation: payload.detailedExplanation }
+          : {}),
+        ...(typeof payload.contextUsed === "boolean"
+          ? {
+              contextUsed: payload.contextUsed,
+              contextSummary: payload.contextSummary || "",
+            }
+          : {}),
+      };
       setCurrentResult(updated);
       setChatContextResult(updated);
 
@@ -621,6 +751,13 @@ export default function App() {
     setActiveFileName(sample.label);
     setPreviewUrl(sample.src);
     setUploadState({ status: "idle" });
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
 
     try {
       const img = await prepareImageFromUrl(sample.src);
@@ -740,7 +877,7 @@ export default function App() {
     if (currentResult) {
       setChatContextResult(currentResult);
     }
-    setActiveTab("chat");
+    handleChangeTab("chat");
   };
 
   const handleInsertOfflineQa = (question: string, answer: string) => {
@@ -942,7 +1079,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="flex min-h-dvh flex-col bg-[#FBF8F1] text-[#1F241E]">
+      <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bg-[#FBF8F1] text-[#1F241E]">
         <input
           ref={fileInputRef}
           type="file"
@@ -964,14 +1101,17 @@ export default function App() {
         <TopHeader
           activeTab={activeTab}
           hasScanContext={Boolean(chatContextResult)}
+          unreadChatCount={unreadChatCount}
           language={language}
-          onChangeTab={setActiveTab}
+          devModeActive={Boolean(devToken)}
+          onChangeTab={handleChangeTab}
           onChangeLanguage={handleChangeLanguage}
+          onLogoDevTrigger={() => setDevModalOpen(true)}
         />
 
         <OfflineIndicator language={language} />
 
-        <main className="flex-1">
+        <main className="min-w-0 flex-1">
           {activeTab === "screening" ? (
             <ScreeningView
               language={language}
@@ -1001,6 +1141,10 @@ export default function App() {
                 void handleLoadLocalModelFiles(files)
               }
               onUnloadLocalModel={handleUnloadLocalModel}
+              devModeActive={Boolean(devToken)}
+              threshold={threshold}
+              testerImageCount={testerImageCount}
+              onTesterCountChange={setTesterImageCount}
             />
           ) : (
             <ChatView
@@ -1028,14 +1172,16 @@ export default function App() {
               onClearChat={handleClearChat}
               autoOpenFaq={autoOpenFaq}
               onAutoOpenFaqHandled={() => setAutoOpenFaq(false)}
+              devModeActive={Boolean(devToken)}
             />
           )}
         </main>
 
         <MobileBottomNav
           activeTab={activeTab}
+          unreadChatCount={unreadChatCount}
           language={language}
-          onChangeTab={setActiveTab}
+          onChangeTab={handleChangeTab}
         />
 
         <PermissionPromptCard
@@ -1044,6 +1190,20 @@ export default function App() {
           onChangeLanguage={handleChangeLanguage}
           onConfirm={handlePermissionConfirm}
           onClose={() => setPermissionDialog(null)}
+        />
+
+        <DeveloperModeModal
+          open={devModalOpen}
+          language={language}
+          devToken={devToken}
+          threshold={threshold}
+          localModelName={localModelName}
+          testerImageCount={testerImageCount}
+          onChangeThreshold={setThreshold}
+          onOpenWorkbench={handleOpenDevWorkbench}
+          onUnlock={(token) => setDevToken(token)}
+          onLock={handleDevLogout}
+          onClose={() => setDevModalOpen(false)}
         />
       </div>
     </ErrorBoundary>

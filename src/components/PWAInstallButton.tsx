@@ -25,7 +25,7 @@ export function PWAInstallButton({ language }: PWAInstallButtonProps) {
         aria-label={
           isEn ? "Install Nhãn Xanh app" : "Cài ứng dụng Nhãn Xanh về máy"
         }
-        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C6D8CB] bg-[#E7F1EA] px-2.5 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A] hover:bg-[#DCECE1] sm:px-3"
+        className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C6D8CB] bg-[#E7F1EA] px-2 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A] hover:bg-[#DCECE1] min-[361px]:min-h-[36px] min-[361px]:px-2.5 sm:px-3"
       >
         <Download className="h-4 w-4 shrink-0 text-[#24613A]" />
         <span className="hidden sm:inline">
@@ -46,7 +46,7 @@ export function PWAInstallButton({ language }: PWAInstallButtonProps) {
               ? "Add Nhãn Xanh to iPhone Home Screen"
               : "Cài Nhãn Xanh ra màn hình chính iPhone"
           }
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C6D8CB] bg-[#E7F1EA] px-2.5 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A] hover:bg-[#DCECE1] sm:px-3"
+          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C6D8CB] bg-[#E7F1EA] px-2 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A] hover:bg-[#DCECE1] min-[361px]:min-h-[36px] min-[361px]:px-2.5 sm:px-3"
         >
           <Smartphone className="h-4 w-4 shrink-0 text-[#24613A]" />
           <span className="hidden sm:inline">
@@ -65,7 +65,7 @@ export function PWAInstallButton({ language }: PWAInstallButtonProps) {
                 : "Cài Nhãn Xanh trên iPhone / iPad"
             }
           >
-            <div className="w-full max-w-sm rounded-t-3xl border border-[#E4DCCB] bg-[#FBF8F1] p-5 shadow-2xl sm:rounded-3xl">
+            <div className="pb-safe max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-[#E4DCCB] bg-[#FBF8F1] p-4 shadow-2xl min-[361px]:p-5 sm:rounded-3xl">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1EA] text-[#24613A]">

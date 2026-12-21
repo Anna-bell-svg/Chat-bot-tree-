@@ -28,6 +28,7 @@ import {
   type FollowUpAnswers,
   type ScanResult,
 } from "@/src/shared/longan";
+import { DevTestingWorkbench } from "./DevTestingWorkbench";
 
 export interface FarmerSample {
   id: string;
@@ -100,6 +101,10 @@ interface ScreeningViewProps {
   onAskAboutResult: () => void;
   onLoadLocalModelFiles: (files: FileList) => void;
   onUnloadLocalModel: () => void;
+  devModeActive?: boolean;
+  threshold?: number;
+  testerImageCount?: number;
+  onTesterCountChange?: (count: number) => void;
 }
 
 export function ScreeningView({
@@ -128,6 +133,10 @@ export function ScreeningView({
   onAskAboutResult,
   onLoadLocalModelFiles,
   onUnloadLocalModel,
+  devModeActive = false,
+  threshold,
+  testerImageCount = 0,
+  onTesterCountChange,
 }: ScreeningViewProps) {
   const [followUpExpanded, setFollowUpExpanded] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -218,66 +227,72 @@ export function ScreeningView({
   const hasPreview = Boolean(previewUrl);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 md:pb-12 md:pt-8">
+    <div className="screening-container safe-px short-compact-py mx-auto w-full max-w-6xl pt-4 sm:pt-5 md:pt-8">
       <div
-        className={`grid gap-6 ${
+        className={
           hasPreview || result || isAnalyzing || analyzeError
-            ? "lg:grid-cols-12 lg:items-start lg:gap-8"
+            ? "screening-split-grid"
             : "mx-auto max-w-2xl"
-        }`}
+        }
       >
         {/* Left column */}
         <section
           className={
             hasPreview || result || isAnalyzing || analyzeError
-              ? "space-y-5 lg:col-span-5"
-              : "space-y-6"
+              ? "screening-split-left min-w-0 space-y-4 sm:space-y-5"
+              : "min-w-0 space-y-5 sm:space-y-6"
           }
         >
-          <div className="space-y-2">
-            <h1 className="headline-balance font-serif text-3xl font-semibold leading-tight text-[#1F241E] sm:text-4xl">
+          <div className="space-y-1.5 sm:space-y-2">
+            <h1 className="headline-balance hero-fluid-title font-serif font-semibold text-[#1F241E]">
               {s.heroTitle}
             </h1>
-            <p className="text-base leading-relaxed text-[#525B50] sm:text-lg">
+            <p className="text-sm leading-relaxed text-[#525B50] min-[361px]:text-base sm:text-lg">
               {s.heroSubtitle}
             </p>
           </div>
 
           {/* Primary capture controls */}
-          <div className="card-elevated rounded-2xl border border-[#E4DCCB] bg-white p-4 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div className="card-elevated rounded-2xl border border-[#E4DCCB] bg-white p-3.5 min-[361px]:p-4 sm:p-5">
+            <div
+              className={
+                hasPreview || result || isAnalyzing || analyzeError
+                  ? "capture-grid-split"
+                  : "capture-grid-single"
+              }
+            >
               <button
                 type="button"
                 onClick={onTriggerCamera}
-                className="inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#24613A] px-5 text-lg font-semibold text-white transition hover:bg-[#1B4B2C] active:scale-[0.99]"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#24613A] px-3.5 text-base font-semibold text-white transition hover:bg-[#1B4B2C] active:scale-[0.99] min-[361px]:min-h-[54px] min-[361px]:px-4 sm:min-h-[58px] sm:gap-2.5 sm:px-5 sm:text-lg"
               >
-                <Camera className="h-6 w-6 shrink-0" />
-                <span>{s.btnCamera}</span>
+                <Camera className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+                <span className="truncate">{s.btnCamera}</span>
               </button>
               <button
                 type="button"
                 onClick={onTriggerFile}
-                className="inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-5 text-lg font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0] active:scale-[0.99]"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-3.5 text-base font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0] active:scale-[0.99] min-[361px]:min-h-[54px] min-[361px]:px-4 sm:min-h-[58px] sm:gap-2.5 sm:px-5 sm:text-lg"
               >
-                <ImagePlus className="h-6 w-6 shrink-0 text-[#24613A]" />
-                <span>{s.btnGallery}</span>
+                <ImagePlus className="h-5 w-5 shrink-0 text-[#24613A] sm:h-6 sm:w-6" />
+                <span className="truncate">{s.btnGallery}</span>
               </button>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-[#525B50]">
+            <p className="mt-2.5 text-xs leading-relaxed text-[#525B50] min-[361px]:mt-3 min-[361px]:text-sm">
               {s.photoTip}
             </p>
           </div>
 
           {/* Consent notice card */}
-          <div className="rounded-2xl border border-[#E4DCCB] bg-[#F3EDE0]/80 p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
+          <div className="rounded-2xl border border-[#E4DCCB] bg-[#F3EDE0]/80 p-3.5 min-[361px]:p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-2.5 min-[361px]:gap-3">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#24613A]" />
-                <div className="space-y-1">
-                  <div className="text-base font-semibold text-[#1F241E]">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-sm font-semibold text-[#1F241E] min-[361px]:text-base">
                     {s.consentTitle}
                   </div>
-                  <p className="text-sm leading-relaxed text-[#525B50]">
+                  <p className="text-xs leading-relaxed text-[#525B50] min-[361px]:text-sm">
                     {consentEnabled ? s.consentOnDesc : s.consentOffDesc}
                   </p>
                 </div>
@@ -304,27 +319,28 @@ export function ScreeningView({
           </div>
 
           {/* Quick real-photo sample cards */}
-          <div className="space-y-3">
-            <div className="text-sm font-semibold text-[#525B50]">
+          <div className="space-y-2.5 sm:space-y-3">
+            <div className="text-xs font-semibold text-[#525B50] min-[361px]:text-sm">
               {s.samplesTitle}
             </div>
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="fold-sample-grid">
               {samples.map((sample) => (
                 <button
                   key={sample.id}
                   type="button"
                   onClick={() => onSelectSample(sample)}
-                  className="group overflow-hidden rounded-xl border border-[#E4DCCB] bg-white text-left transition hover:border-[#24613A] active:scale-[0.98]"
+                  className="group min-w-0 overflow-hidden rounded-xl border border-[#E4DCCB] bg-white text-left transition hover:border-[#24613A] active:scale-[0.98]"
                 >
                   <div className="aspect-[4/3] w-full overflow-hidden bg-[#F3EDE0]">
                     <img
                       src={sample.src}
                       alt={sample.alt}
+                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                   </div>
                   <div className="p-2 sm:p-2.5">
-                    <div className="text-sm font-semibold leading-snug text-[#1F241E]">
+                    <div className="text-xs font-semibold leading-snug text-[#1F241E] min-[361px]:text-sm">
                       {sample.label}
                     </div>
                     <div className="mt-0.5 hidden text-xs text-[#525B50] sm:block">
@@ -336,16 +352,16 @@ export function ScreeningView({
               <button
                 type="button"
                 onClick={onTriggerCamera}
-                className="group flex flex-col overflow-hidden rounded-xl border border-dashed border-[#CFC4AE] bg-[#FBF8F1] text-left transition hover:border-[#24613A] hover:bg-[#E7F1EA]/40 active:scale-[0.98]"
+                className="fold-sample-third group flex min-w-0 flex-col overflow-hidden rounded-xl border border-dashed border-[#CFC4AE] bg-[#FBF8F1] text-left transition hover:border-[#24613A] hover:bg-[#E7F1EA]/40 active:scale-[0.98]"
               >
-                <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-[#F3EDE0]/80 px-2 text-center text-[#24613A]">
-                  <Camera className="h-6 w-6 sm:h-7 sm:w-7" />
+                <div className="fold-sample-third-media flex aspect-[4/3] w-full flex-col items-center justify-center bg-[#F3EDE0]/80 px-2 text-center text-[#24613A]">
+                  <Camera className="h-5 w-5 min-[361px]:h-6 min-[361px]:w-6 sm:h-7 sm:w-7" />
                   <span className="mt-1 hidden text-[11px] font-medium text-[#525B50] sm:block">
                     {s.sampleBroomBadge}
                   </span>
                 </div>
-                <div className="p-2 sm:p-2.5">
-                  <div className="text-sm font-semibold leading-snug text-[#1F241E]">
+                <div className="min-w-0 p-2 sm:p-2.5">
+                  <div className="text-xs font-semibold leading-snug text-[#1F241E] min-[361px]:text-sm">
                     {s.sampleBroomLabel}
                   </div>
                   <div className="mt-0.5 hidden text-xs text-[#525B50] sm:block">
@@ -359,102 +375,107 @@ export function ScreeningView({
             </p>
           </div>
 
-          {/* Subtle collapsible local model loader */}
-          <div className="border-t border-[#E4DCCB] pt-3">
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((prev) => !prev)}
-              className="flex min-h-[44px] w-full items-center justify-between text-sm font-medium text-[#525B50] hover:text-[#1F241E]"
-            >
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>{s.advancedTitle}</span>
-              </span>
-              {advancedOpen ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
+          {/* Local model loader — visible only in Developer Mode */}
+          {devModeActive ? (
+            <div className="border-t border-[#E4DCCB] pt-3">
+              <button
+                type="button"
+                onClick={() => setAdvancedOpen((prev) => !prev)}
+                className="flex min-h-[44px] w-full items-center justify-between text-sm font-medium text-[#525B50] hover:text-[#1F241E]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-[#24613A]" />
+                  <span>{s.advancedTitle}</span>
+                  <span className="rounded bg-[#E7F1EA] px-1.5 py-0.5 text-[10px] font-bold text-[#1B4B2C]">
+                    DEV
+                  </span>
+                </span>
+                {advancedOpen ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </button>
 
-            {advancedOpen ? (
-              <div className="mt-2 space-y-3 rounded-xl border border-[#E4DCCB] bg-white p-4">
-                <p className="text-sm leading-relaxed text-[#525B50]">
-                  {s.advancedDesc}
-                </p>
-                <input
-                  ref={modelInputRef}
-                  type="file"
-                  multiple
-                  accept=".json,.bin"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files.length > 0) {
-                      onLoadLocalModelFiles(e.target.files);
-                    }
-                    e.target.value = "";
-                  }}
-                  className="sr-only"
-                />
-                {localModelName ? (
-                  <div className="flex items-center justify-between gap-3 rounded-lg bg-[#E7F1EA] px-3 py-2.5 text-sm text-[#1B4B2C]">
-                    <span className="truncate font-medium">
-                      {s.advancedLoadedPrefix} {localModelName}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onUnloadLocalModel}
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-[#A63A2B]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>{s.advancedRemove}</span>
-                    </button>
-                  </div>
-                ) : null}
-                {localModelError ? (
-                  <p className="text-sm text-[#A63A2B]">{localModelError}</p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={localModelLoading}
-                  onClick={() => modelInputRef.current?.click()}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-4 text-sm font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0] disabled:opacity-60"
-                >
-                  {localModelLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{s.advancedLoading}</span>
-                    </>
-                  ) : (
-                    <span>{s.advancedPickBtn}</span>
-                  )}
-                </button>
-              </div>
-            ) : null}
-          </div>
+              {advancedOpen ? (
+                <div className="mt-2 space-y-3 rounded-xl border border-[#E4DCCB] bg-white p-4">
+                  <p className="text-sm leading-relaxed text-[#525B50]">
+                    {s.advancedDesc}
+                  </p>
+                  <input
+                    ref={modelInputRef}
+                    type="file"
+                    multiple
+                    accept=".json,.bin"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        onLoadLocalModelFiles(e.target.files);
+                      }
+                      e.target.value = "";
+                    }}
+                    className="sr-only"
+                  />
+                  {localModelName ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-[#E7F1EA] px-3 py-2.5 text-sm text-[#1B4B2C]">
+                      <span className="truncate font-medium">
+                        {s.advancedLoadedPrefix} {localModelName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onUnloadLocalModel}
+                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-[#A63A2B]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{s.advancedRemove}</span>
+                      </button>
+                    </div>
+                  ) : null}
+                  {localModelError ? (
+                    <p className="text-sm text-[#A63A2B]">{localModelError}</p>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={localModelLoading}
+                    onClick={() => modelInputRef.current?.click()}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-4 text-sm font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0] disabled:opacity-60"
+                  >
+                    {localModelLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{s.advancedLoading}</span>
+                      </>
+                    ) : (
+                      <span>{s.advancedPickBtn}</span>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
         {/* Right column */}
         {hasPreview || result || isAnalyzing || analyzeError ? (
-          <section className="space-y-4 lg:col-span-7">
+          <section className="screening-split-right min-w-0 space-y-4">
             {previewUrl ? (
               <div className="card-elevated overflow-hidden rounded-2xl border border-[#E4DCCB] bg-white">
-                <div className="relative aspect-[4/3] w-full bg-[#F3EDE0] sm:aspect-[16/10]">
+                <div className="short-preview-cap relative aspect-[4/3] w-full bg-[#F3EDE0] sm:aspect-[16/10]">
                   <img
                     src={previewUrl}
                     alt={s.previewUserTag}
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <div className="flex items-center justify-between gap-3 border-t border-[#E4DCCB] px-4 py-2.5 text-sm text-[#525B50]">
-                  <span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4DCCB] px-3.5 py-2 text-xs text-[#525B50] min-[361px]:px-4 min-[361px]:py-2.5 min-[361px]:text-sm">
+                  <span className="min-w-0 truncate">
                     {isSamplePreview ? s.previewSampleTag : s.previewUserTag}
                   </span>
                   <button
                     type="button"
                     onClick={onResetScan}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 font-semibold text-[#24613A] hover:bg-[#E7F1EA]"
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 font-semibold text-[#24613A] hover:bg-[#E7F1EA]"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcw className="h-4 w-4 shrink-0" />
                     <span>{s.changePhoto}</span>
                   </button>
                 </div>
@@ -510,18 +531,18 @@ export function ScreeningView({
             ) : null}
 
             {result && !isAnalyzing ? (
-              <div className="card-elevated space-y-5 rounded-2xl border border-[#E4DCCB] bg-white p-5 sm:p-6">
-                <div className={`rounded-xl p-4 sm:p-5 ${tone.bg}`}>
-                  <div className="flex items-start gap-3">
+              <div className="card-elevated space-y-4 rounded-2xl border border-[#E4DCCB] bg-white p-3.5 min-[361px]:space-y-5 min-[361px]:p-5 sm:p-6">
+                <div className={`rounded-xl p-3.5 sm:p-5 ${tone.bg}`}>
+                  <div className="flex items-start gap-2.5 min-[361px]:gap-3">
                     <StatusIcon
-                      className={`mt-1 h-7 w-7 shrink-0 ${tone.text}`}
+                      className={`mt-1 h-6 w-6 shrink-0 min-[361px]:h-7 min-[361px]:w-7 ${tone.text}`}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-[#525B50]">
+                      <div className="text-xs font-semibold text-[#525B50] min-[361px]:text-sm">
                         {s.resultHeading}
                       </div>
                       <h2
-                        className={`mt-1 font-serif text-2xl font-semibold leading-snug sm:text-3xl ${tone.heading}`}
+                        className={`mt-1 break-words font-serif text-xl font-semibold leading-snug min-[361px]:text-2xl sm:text-3xl ${tone.heading}`}
                       >
                         {getLocalizedClassName(language, result.label, result.name)}
                       </h2>
@@ -547,6 +568,19 @@ export function ScreeningView({
                     </div>
                   </div>
                 </div>
+
+                {result.contextUsed && result.contextSummary ? (
+                  <div className="rounded-xl border border-[#C6D8CB] bg-[#E7F1EA]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[#1B4B2C]">
+                    <div className="text-xs font-semibold text-[#24613A]">
+                      {language === "en"
+                        ? "Combined with your Chat notes"
+                        : "Đã kết hợp thông tin từ mục Trò chuyện"}
+                    </div>
+                    <p className="mt-0.5 text-[#1F241E]">
+                      {result.contextSummary}
+                    </p>
+                  </div>
+                ) : null}
 
                 <div className="space-y-2">
                   <h3 className="text-base font-semibold text-[#1F241E]">
@@ -625,6 +659,39 @@ export function ScreeningView({
                   </div>
                 ) : null}
 
+                {devModeActive ? (
+                  <div className="space-y-2 rounded-xl border border-[#C6D8CB] bg-[#FBF8F1] p-3.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[#1B4B2C]">
+                      <span>
+                        {language === "en"
+                          ? "Developer diagnostics"
+                          : "Chi tiết kỹ thuật (Dev)"}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#525B50]">
+                        {result.source}
+                        {typeof threshold === "number"
+                          ? ` · thr=${Math.round(threshold * 100)}%`
+                          : ""}
+                      </span>
+                    </div>
+                    {result.top3.length > 0 ? (
+                      <div className="space-y-1">
+                        {result.top3.map((item) => (
+                          <div
+                            key={item.label}
+                            className="flex items-center justify-between font-mono text-[11px] text-[#1F241E]"
+                          >
+                            <span>{item.label}</span>
+                            <span className="tabular-nums font-semibold">
+                              {formatPercent(item.probability)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F3EDE0]/70 px-4 py-3 text-sm text-[#525B50]">
                   {uploadState.status === "uploading" ? (
                     <span className="inline-flex items-center gap-2">
@@ -657,22 +724,36 @@ export function ScreeningView({
                   ) : null}
                 </div>
 
-                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                {result.chatSynced ? (
+                  <div className="rounded-xl border border-[#D4E3D8] bg-[#E7F1EA]/65 px-3.5 py-2.5 text-xs leading-relaxed text-[#1B4B2C] min-[361px]:text-sm">
+                    {language === "en"
+                      ? "Detailed analysis (visual signs, chat comparison, and next steps) has been posted to the Chat tab."
+                      : "Đã gửi bản phân tích chi tiết (dấu hiệu ảnh, đối chiếu lời kể và việc cần làm) sang mục Trò chuyện."}
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-2.5 pt-1 min-[361px]:grid-cols-2 min-[361px]:gap-3">
                   <button
                     type="button"
                     onClick={onAskAboutResult}
-                    className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-[#24613A] px-5 text-base font-semibold text-white transition hover:bg-[#1B4B2C]"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#24613A] px-3.5 text-sm font-semibold text-white transition hover:bg-[#1B4B2C] min-[361px]:min-h-[54px] min-[361px]:px-4 sm:text-base"
                   >
-                    <MessageCircle className="h-5 w-5" />
-                    <span>{s.askAboutResultBtn}</span>
+                    <MessageCircle className="h-5 w-5 shrink-0" />
+                    <span className="truncate">
+                      {result.chatSynced
+                        ? language === "en"
+                          ? "View details in Chat"
+                          : "Xem chi tiết bên Trò chuyện"
+                        : s.askAboutResultBtn}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onTriggerCamera}
-                    className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-5 text-base font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0]"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#CFC4AE] bg-[#FBF8F1] px-3.5 text-sm font-semibold text-[#1F241E] transition hover:bg-[#F3EDE0] min-[361px]:min-h-[54px] min-[361px]:px-4 sm:text-base"
                   >
-                    <Camera className="h-5 w-5 text-[#24613A]" />
-                    <span>{s.scanAnotherBtn}</span>
+                    <Camera className="h-5 w-5 shrink-0 text-[#24613A]" />
+                    <span className="truncate">{s.scanAnotherBtn}</span>
                   </button>
                 </div>
 
@@ -719,7 +800,7 @@ export function ScreeningView({
                             <div className="text-sm text-[#525B50]">
                               {qCopy.hint}
                             </div>
-                            <div className="grid grid-cols-3 gap-2 pt-1">
+                            <div className="followup-options-grid pt-1">
                               {answerOptions.map((opt) => {
                                 const active = picked === opt.value;
                                 return (
@@ -729,7 +810,7 @@ export function ScreeningView({
                                     onClick={() =>
                                       handleAnswerClick(q.id, opt.value)
                                     }
-                                    className={`min-h-[46px] rounded-xl border text-base font-semibold transition ${
+                                    className={`min-h-[44px] whitespace-nowrap rounded-xl border px-2 text-xs font-semibold transition min-[361px]:min-h-[46px] min-[361px]:text-sm sm:text-base ${
                                       active
                                         ? "border-[#24613A] bg-[#24613A] text-white"
                                         : "border-[#CFC4AE] bg-white text-[#1F241E] hover:bg-[#F3EDE0]"
@@ -780,6 +861,18 @@ export function ScreeningView({
           </section>
         ) : null}
       </div>
+
+      {devModeActive ? (
+        <div className="mt-6 sm:mt-8">
+          <DevTestingWorkbench
+            language={language}
+            threshold={typeof threshold === "number" ? threshold : 0.7}
+            testerImageCount={testerImageCount}
+            onSelectSample={onSelectSample}
+            onTesterCountChange={onTesterCountChange || (() => {})}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

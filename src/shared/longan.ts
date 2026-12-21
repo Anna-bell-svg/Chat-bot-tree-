@@ -279,6 +279,10 @@ export interface ScanResult {
   crossCheck?: CrossCheckResult;
   followUpAnswers?: FollowUpAnswers;
   followUpSummary?: FollowUpEvaluation;
+  contextUsed?: boolean;
+  contextSummary?: string;
+  detailedExplanation?: string;
+  chatSynced?: boolean;
 }
 
 export type ChatUploadStatus =

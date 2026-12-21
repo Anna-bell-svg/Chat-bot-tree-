@@ -1,4 +1,4 @@
-# Nhãn Xanh — Phiên bản 0.2 (v0.2.0)
+# Nhãn Xanh — Phiên bản 0.2.1 (v0.2.1)
 
 Ứng dụng web mã nguồn mở (giấy phép **MIT**) hỗ trợ bà con sàng lọc sớm bệnh **chổi rồng** trên cây nhãn (*Dimocarpus longan*), trò chuyện song ngữ **Việt – Anh** và tra cứu **ngân hàng 3.000 câu hỏi offline**.
 
@@ -17,17 +17,22 @@
 **Nhãn Xanh** được thiết kế gọn nhẹ, chữ to dễ đọc, bấm vừa ngón tay cái để bà con trồng nhãn, học sinh làm dự án STEM và người yêu cây ăn trái có thể dùng ngay trên điện thoại hoặc máy tính bảng — **không cần đăng nhập**.
 
 ### Bà con có thể làm gì với Nhãn Xanh?
-- **Chụp lá nhãn kiểm tra nhanh (mục Sàng lọc):** Mở thẳng máy ảnh sau hoặc chọn ảnh có sẵn để kiểm tra theo 3 nhóm dễ hiểu: **Nghi bệnh chổi rồng**, **Lá khỏe mạnh** và **Không phải lá nhãn**. Nếu ảnh chưa rõ, ứng dụng mời bà con trả lời 4 câu hỏi triệu chứng ngắn để gợi ý bước tiếp theo an toàn.
+- **Chụp lá nhãn kết hợp ngữ cảnh trò chuyện (mục Sàng lọc ↔ Trò chuyện):** Khi bà con chụp/chọn ảnh ở Sàng lọc, hệ thống giữ nguyên màn hình Sàng lọc, tự kết hợp tới **12 tin nhắn gần nhất** bên Trò chuyện để điều chỉnh độ giống (%) theo 3 nhóm (**Nghi bệnh chổi rồng**, **Lá khỏe mạnh**, **Không phải lá nhãn**), gắn số tin chưa đọc trên nút Trò chuyện và gửi sẵn bản phân tích chi tiết 3 phần (*dấu hiệu trên ảnh, đối chiếu lời kể, việc cần làm tiếp*) sang Trò chuyện. Khi độ tin cậy thấp hơn ngưỡng, 4 câu hỏi triệu chứng giúp gợi ý bước tiếp theo an toàn.
 - **Hỏi đáp gần gũi (mục Trò chuyện):** Thanh nhập gọn kiểu Zalo tích hợp sẵn nút **gửi ảnh lá nhãn**, nút **micro nói giọng nói (Việt / Anh)** và gợi ý câu hỏi nhanh. Trợ lý nhớ tới **24 tin nhắn gần nhất** và tự lưu lịch sử trò chuyện ngay trên máy.
+- **Thích ứng màn hình gập & đa trình duyệt:** Giao diện tự điều chỉnh cho màn hình phụ hẹp kiểu Samsung Fold 1 (280–320 px), màn hình trong mở rộng (2 cột), màn hình ngang thấp, và các nhân Chromium/Gecko/WebKit.
+- **Chế độ nhà phát triển (Dev Mode) dành cho tester:** Màn hình bà con chỉ hiện 2 ảnh mẫu nhỏ đơn giản. Nhấn **7 lần vào logo Nhãn Xanh** và nhập mật khẩu xác thực phía máy chủ để mở **Bàn kiểm thử & thư viện tester**:
+  - **Thư viện ảnh tester offline (IndexedDB):** nạp hàng loạt nhiều ảnh cùng lúc, tự gợi ý nhãn theo quy chuẩn tên tệp STEM (`Giống_TìnhTrạng_BộPhận_STT.jpg`), đổi nhãn/nhóm `Mẫu / Thử`, lọc nhanh, xóa và bấm **Thử ngay** mà không đẩy ảnh thử lên dữ liệu chung.
+  - **Bộ mô phỏng 15 + 3 ảnh:** 15 ảnh mẫu (5 ảnh/lớp) và 3 ảnh thử tách biệt có sẵn kết quả mô phỏng thật cùng nút chạy lại trực tiếp.
+  - **Công cụ kỹ thuật:** chỉnh ngưỡng tin cậy, nạp mô hình **MobileNetV2 (TF.js)** cục bộ, xem xác suất 3 lớp và xuất JSON trong ngân hàng 3.000 câu hỏi.
 - **Tra cứu 3.000 câu hỏi (0đ · dùng được khi mất mạng):** Gồm 10 chủ đề sát thực tế (nhận diện triệu chứng, nguyên nhân & lây lan, xử lý ban đầu, phòng ngừa, chăm sóc theo giai đoạn, thời tiết mùa vụ, chụp ảnh & đọc kết quả, an toàn khuyến nông, cách dùng ứng dụng và giống nhãn). Mở thẳng bằng đường dẫn `/?tab=chat&faq=1`, tìm không dấu, bấm xem trả lời tức thì và tải về dạng **CSV (mở đẹp trên Excel)** hoặc **JSON**.
-- **Cài thẳng ra màn hình điện thoại (PWA):** Bấm **Cài app** trên thanh đầu trang (Android/Chrome cài một chạm; iPhone/Safari có hướng dẫn 2 bước rõ ràng). Khi ra vườn mất sóng 4G, bà con vẫn xem được lịch sử chat và toàn bộ 3.000 câu hỏi đã lưu.
-- **Tôn trọng quyền riêng tư:** Ứng dụng không hỏi tên, số điện thoại hay vị trí GPS. Công tắc **đóng góp ảnh ẩn danh** luôn hiện rõ để bà con tự bật/tắt; các ảnh mẫu xem thử luôn được tự động bỏ qua.
+- **Cài thẳng ra màn hình điện thoại (PWA):** Bấm **Cài app** trên thanh đầu trang (Android/Chrome cài một chạm; iPhone/iPad Safari có hướng dẫn rõ ràng). Khi ra vườn mất sóng 4G, bà con vẫn xem được lịch sử chat và toàn bộ 3.000 câu hỏi đã lưu.
+- **Tôn trọng quyền riêng tư:** Ứng dụng không hỏi tên, số điện thoại hay vị trí GPS. Công tắc **đóng góp ảnh ẩn danh** luôn hiện rõ để bà con tự bật/tắt; các ảnh mẫu và ảnh tester luôn được tự động bỏ qua.
 
-### Nguồn ảnh mẫu thật ngoài vườn
-Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra:
-- **Lá nhãn khỏe mạnh:** *Dimocarpus longan leaves* — Gihan Jayaweera (Wikimedia Commons, CC BY-SA 3.0).
-- **Chùm quả nhãn (không phải lá):** *Longan fruits* — Dinkum (Wikimedia Commons, phạm vi công cộng CC0).
-- **Mẫu nghi chổi rồng:** Để trống khung mở camera thực tế để bà con tự chụp lá thật ngoài vườn.
+### Nguồn ảnh mẫu thật & Hồ sơ dự thi
+Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình bà con chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh chổi rồng là ảnh minh họa tạm từ loài cây khác; cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức). Xem bảng ghi công đầy đủ tại [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md).
+
+- **Hồ sơ dự án Vòng Loại (Zenius National Championship 2026–2027 · Bảng A · THPT):** [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
+- **Bản khai báo hỗ trợ AI & bản quyền dữ liệu:** [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
 ---
 
@@ -58,6 +63,7 @@ Mở trình duyệt tại `http://localhost:3000`.
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ. |
+| `DEV_MODE_PASSCODE` | Khuyến nghị | Mật khẩu xác thực phía máy chủ để mở khóa Dev Mode (nhấn 7 lần logo Nhãn Xanh). Không commit mật khẩu thật lên GitHub. |
 | `PORT` | Không | Mặc định `3000`. |
 | `APP_URL` | Không | Đường dẫn công khai của trang web sau khi triển khai. |
 
@@ -90,17 +96,21 @@ node scripts/generate-icons.mjs    # Tạo lại bộ biểu tượng PNG PWA (1
 > **Safety Notice:** Screening results are **initial indicators only**, not an official diagnosis. Nhãn Xanh never prescribes chemical dosages. If witches' broom or unusual symptoms are suspected, please contact a local agricultural extension officer for an in-person inspection before taking action.
 
 ### What You Can Do
-- **Screen longan leaves quickly (Screen tab):** Open your rear camera or pick a gallery photo to screen into 3 clear categories: **Suspected witches' broom**, **Healthy leaf**, and **Not a longan leaf**. When confidence is low, 4 short symptom questions help guide safe next steps.
+- **Camera ↔ Chat context-aware screening:** Taking or picking a photo on Screen keeps you on Screen, blends up to **12 recent Chat messages** into the `%` similarity score across 3 classes (**Suspected witches' broom**, **Healthy leaf**, **Not a longan leaf**), bumps an unread badge on Chat, and posts a 3-part detailed analysis (visual signs, chat comparison, next steps) to Chat. Low-confidence scans trigger 4 quick symptom confirmation questions.
 - **Compact chat with voice & leaf upload (Chat tab):** Message in Vietnamese or English, tap the **photo button** to scan a leaf right inside chat, or tap the **microphone** to dictate questions. Chat keeps **24 recent messages** in context and auto-saves conversation history locally on your device.
-- **3,000 Offline Bilingual Q&A Library (free · zero AI quota):** Covers 10 practical topics (symptom spotting, causes & spread, first response, prevention, growth stages, weather & seasons, photo tips, safety & extension, app usage, and varieties). Open directly via `/?tab=chat&faq=1`, search without diacritics, insert instant answers into chat, or export as **CSV (Excel UTF-8)** / **JSON**.
-- **Installable PWA for orchard use:** Tap **Install app** in the header (one-tap on Android/Chrome; 2-step guided modal on iPhone Safari). The app shell and 3,000 Q&A library are cached for offline reading when mobile signal drops.
-- **Transparent privacy:** No phone number, password, or GPS location is requested. Anonymous photo contribution has a clear on/off switch on the Screen tab, and built-in sample photos are always skipped.
+- **Foldable & cross-engine adaptive UI:** Tuned for extreme aspect ratios including Samsung Fold 1 cover (280–320 px), unfolded inner 2-column split, ultra-short landscape viewports, and Chromium/Gecko/WebKit engines.
+- **Gated Developer Mode for testers:** Farmers see only 2 clean quick-sample cards. Tapping the **Nhãn Xanh logo 7 times** and verifying the server-side passcode unlocks the **Developer Testing Workbench**:
+  - **Offline Tester Image Library (IndexedDB):** batch upload photos, auto-suggest labels from STEM filenames (`Variety_Condition_Part_Index.jpg`), relabel, toggle `Ref / Test`, filter, delete, and run **Test** directly without uploading internal photos to Firestore.
+  - **15 + 3 Simulation Set:** 15 reference photos (5 per class) plus 3 held-out test photos with real baseline results and live re-run controls.
+  - **Diagnostics:** confidence threshold slider, local **MobileNetV2 (TF.js)** uploader, top-3 class probabilities, and JSON export inside the 3,000 Q&A library.
+- **3,000 Offline Bilingual Q&A Library (free · zero AI quota):** Covers 10 practical topics. Open directly via `/?tab=chat&faq=1`, search without diacritics, insert instant answers into chat, or export as **CSV (Excel UTF-8)** / **JSON**.
+- **Installable PWA for orchard use:** Tap **Install app** in the header (one-tap on Android/Chrome; guided modal on iPhone/iPad Safari).
+- **Transparent privacy:** No phone number, password, or GPS location is requested. Anonymous photo contribution has a clear on/off switch on Screen, and sample/tester photos are always skipped.
 
-### Real Sample Photo Credits
-No AI-generated images are used as test samples:
-- **Healthy longan leaves:** *Dimocarpus longan leaves* — Gihan Jayaweera (Wikimedia Commons, CC BY-SA 3.0).
-- **Longan fruits (non-leaf control):** *Longan fruits* — Dinkum (Wikimedia Commons, CC0).
-- **Suspected witches' broom slot:** Real camera capture slot for field photos.
+### Real Sample Photo Credits & Competition Docs
+No AI-generated images are used as test samples. Farmers see 2 real Wikimedia Commons photos (healthy longan leaves by Gihan Jayaweera · CC BY-SA 3.0; longan fruit cluster by Dinkum · CC0). Dev Mode includes 15 reference + 3 held-out Wikimedia photos (the 6 witches' broom entries are temporary cross-species symptom illustrations pending local longan field photos). Full attributions and Zenius National Championship 2026–2027 (Table A · High School · Round 1) documents:
+- [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
+- [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
 ---
 
@@ -146,6 +156,16 @@ node scripts/generate-icons.mjs    # Regenerate PWA PNG icon suite
 ```
 
 ---
+
+## Lịch sử phiên bản / Version History
+
+| Phiên bản | Nội dung chính | Key Highlights |
+| --- | --- | --- |
+| **v0.2.1** *(hiện tại)* | Tách Dev Mode (7 lần nhấn logo + mật khẩu máy chủ), thư viện ảnh tester offline (**IndexedDB**), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, hồ sơ ZNC 2026–2027 (Bảng A · THPT · Vòng Loại). | Server-verified Dev Mode, offline IndexedDB tester library, 15+3 simulation set, Camera ↔ Chat dual-sync, foldable/cross-engine polish, ZNC Round 1 dossier. |
+| **v0.2.0** | Song ngữ **VI \| EN**, khung chat gọn kiểu Zalo + micro/ảnh, ngân hàng **3.000 câu hỏi offline**, bộ nhớ 24 tin nhắn, **PWA**, cấu hình Docker/Render & chuẩn hóa thuật ngữ *khuyến nghị / khuyến nông*. | Bilingual VI/EN parity, Zalo-style chat composer, 3,000 offline Q&A bank, 24-message memory, PWA installability, Docker/Render deployment pack. |
+| **v0.1.0** | *(Gom các bản trước `0.2.0`)* Bản nền đầu tiên: Sàng lọc 3 lớp qua máy chủ trung gian, 4 câu hỏi xác nhận triệu chứng, hỗ trợ MobileNetV2 cục bộ, quy chuẩn STEM và lưu mẫu ẩn danh Firestore chỉ-ghi. | *(All pre-`0.2.0` builds)* Initial 3-class server-proxied screening, 4 follow-up questions, optional local MobileNetV2, STEM naming rules, and write-only Firestore consent flow. |
+
+Xem chi tiết từng thay đổi trong [CHANGELOG.md](CHANGELOG.md).
 
 ## Giấy phép / License
 

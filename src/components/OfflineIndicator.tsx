@@ -15,9 +15,9 @@ export function OfflineIndicator({ language }: OfflineIndicatorProps) {
     <div
       role="status"
       aria-live="polite"
-      className="border-b border-[#E5C996] bg-[#FBF0DF] px-4 py-2 text-center text-sm font-medium text-[#8A3F06]"
+      className="safe-px border-b border-[#E5C996] bg-[#FBF0DF] py-1.5 text-center text-xs font-medium text-[#8A3F06] sm:py-2 sm:text-sm"
     >
-      <span className="inline-flex items-center justify-center gap-2">
+      <span className="inline-flex items-center justify-center gap-1.5 sm:gap-2">
         <WifiOff className="h-4 w-4 shrink-0" />
         <span>
           {language === "en"
