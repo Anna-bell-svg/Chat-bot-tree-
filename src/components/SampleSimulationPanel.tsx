@@ -23,7 +23,7 @@ import {
   TEST_SAMPLES,
   type DatasetImage,
 } from "@/src/shared/sampleDataset";
-import type { FarmerSample } from "./ScreeningView";
+import type { FarmerSample } from "@/src/lib/farmerSamples";
 
 interface LiveSimEntry {
   label: string;

@@ -88,12 +88,12 @@ export function getFriendlyUploadError(rawError: unknown): string {
     return "Kho lưu trữ tạm đầy lượt gửi hôm nay. Kết quả kiểm tra vẫn dùng bình thường.";
   }
   if (/offline|network|unavailable/i.test(text)) {
-    return "Chưa có mạng để gửi mẫu. Bà con bấm Thử gửi lại khi có sóng nhé.";
+    return "Chưa có mạng để gửi mẫu. Bạn bấm Thử gửi lại khi có sóng nhé.";
   }
   if (/permission/i.test(text)) {
     return "Chưa gửi được mẫu lên máy chủ lúc này. Kết quả vẫn hiển thị bình thường.";
   }
-  return "Chưa gửi được mẫu đóng góp lúc này. Bà con có thể bấm thử lại sau.";
+  return "Chưa gửi được mẫu đóng góp lúc này. Bạn có thể bấm thử lại sau.";
 }
 
 export async function submitScreeningContribution(

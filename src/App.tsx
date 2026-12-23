@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { AnonymousSharingInfoModal } from "@/src/components/AnonymousSharingInfoModal";
+import { ChatSidebar } from "@/src/components/ChatSidebar";
+import { ChatView, type ChatViewHandle } from "@/src/components/ChatView";
 import { DeveloperModeModal } from "@/src/components/DeveloperModeModal";
+import { DevToolsModal } from "@/src/components/DevToolsModal";
 import { ErrorBoundary } from "@/src/components/ErrorBoundary";
-import {
-  MobileBottomNav,
-  TopHeader,
-  type MainTab,
-} from "@/src/components/NavShell";
-import { OfflineIndicator } from "@/src/components/OfflineIndicator";
+import { FaqBankModal } from "@/src/components/FaqBankModal";
+import { LiveCameraModal } from "@/src/components/LiveCameraModal";
+import { DesktopSideRail } from "@/src/components/NavShell";
+import { TrainingHubModal } from "@/src/components/TrainingHubModal";
 import {
   PermissionPromptCard,
   type PermissionDialogState,
 } from "@/src/components/PermissionPromptCard";
 import {
-  ScreeningView,
-  type FarmerSample,
-  type UploadState,
-} from "@/src/components/ScreeningView";
-import { ChatView, type ChatViewHandle } from "@/src/components/ChatView";
+  findBestFaqMatchesAsync,
+  formatVariedOfflineAnswer,
+} from "@/src/lib/faqBank";
+import type { FarmerSample } from "@/src/lib/farmerSamples";
 import { testConnection } from "@/src/lib/firebase";
 import { getTranslations } from "@/src/lib/i18n";
 import {
@@ -24,25 +25,33 @@ import {
   prepareImageFromUrl,
   type PreparedImage,
 } from "@/src/lib/imageUtils";
-import { countTesterImages } from "@/src/lib/testerLibraryDb";
 import {
   clearChatHistory,
-  loadChatHistory,
+  compactMessagesForStorage,
+  createChatThread,
+  deriveThreadTitle,
+  loadActiveThreadId,
+  loadChatThreads,
   loadLanguage,
   loadPermissionPromptSeen,
   loadShareConsent,
+  loadSidebarCollapsed,
+  saveActiveThreadId,
   saveChatHistory,
+  saveChatThreads,
   saveLanguage,
   savePermissionPromptSeen,
   saveShareConsent,
+  saveSidebarCollapsed,
   type AppLanguage,
+  type ChatThread,
   type PermissionKind,
 } from "@/src/lib/storage";
-import { findBestFaqMatches, loadFaqDataset } from "@/src/lib/faqBank";
 import {
   getFriendlyUploadError,
   submitScreeningContribution,
 } from "@/src/lib/submissions";
+import { countTesterImages } from "@/src/lib/testerLibraryDb";
 import {
   classifyWithLocalModel,
   clearLoadedLocalModel,
@@ -54,33 +63,58 @@ import {
   DEFAULT_CONF_THRESHOLD,
   evaluateFollowUp,
   formatPercent,
+  isActiveClassKey,
+  parseStemFilename,
+  type ActiveClassKey,
   type ChatMessage,
   type CrossCheckResult,
   type FollowUpAnswers,
   type ScanResult,
 } from "@/src/shared/longan";
+import {
+  STEM_VARIETY_TRACKS,
+  createEmptyVarietyCounts,
+  type StemBucketKey,
+  type StemProgressState,
+  type StemVarietyCode,
+} from "@/src/shared/stem";
+import {
+  createInitialStemProgress,
+  getVarietyTotals,
+  loadStemProgress,
+  saveStemProgress,
+  updateVarietyBucket,
+} from "@/src/lib/stemProgress";
+import {
+  countTrainingImages,
+  saveChatScanToTrainingDb,
+} from "@/src/lib/trainingDb";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<MainTab>(() => {
-    if (typeof window === "undefined") return "screening";
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("faq") === "1" || params.get("tab") === "chat") {
-      return "chat";
-    }
-    return "screening";
-  });
-  const [autoOpenFaq, setAutoOpenFaq] = useState<boolean>(() => {
+  const [faqModalOpen, setFaqModalOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     const params = new URLSearchParams(window.location.search);
     return params.get("faq") === "1";
   });
+  const [trainingHubOpen, setTrainingHubOpen] = useState(false);
+  const [sharingInfoOpen, setSharingInfoOpen] = useState(false);
+  const [trainingImageCount, setTrainingImageCount] = useState<number>(0);
+  const [stemProgress, setStemProgress] = useState<StemProgressState>(() =>
+    loadStemProgress()
+  );
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    loadSidebarCollapsed()
+  );
+  const [devModalOpen, setDevModalOpen] = useState(false);
+  const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [language, setLanguage] = useState<AppLanguage>(() => loadLanguage());
+
   // Held strictly in React memory (never persisted to localStorage/sessionStorage).
   const [devToken, setDevToken] = useState<string | null>(null);
-  const [devModalOpen, setDevModalOpen] = useState(false);
   const [permissionDialog, setPermissionDialog] =
     useState<PermissionDialogState | null>(null);
-  const pendingTargetRef = useRef<MainTab>("screening");
 
   const [consentEnabled, setConsentEnabled] = useState<boolean>(() =>
     loadShareConsent()
@@ -92,36 +126,56 @@ export default function App() {
   const [threshold, setThreshold] = useState<number>(DEFAULT_CONF_THRESHOLD);
   const [testerImageCount, setTesterImageCount] = useState<number>(0);
 
-  const [preparedImage, setPreparedImage] = useState<PreparedImage | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [activeFileName, setActiveFileName] = useState<string | null>(null);
-  const [isSamplePreview, setIsSamplePreview] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isCrossChecking, setIsCrossChecking] = useState(false);
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
-  const [crossCheckError, setCrossCheckError] = useState<string | null>(null);
-  const [currentResult, setCurrentResult] = useState<ScanResult | null>(null);
   const [chatContextResult, setChatContextResult] = useState<ScanResult | null>(
     null
   );
+  const [crossCheckingMsgId, setCrossCheckingMsgId] = useState<string | null>(
+    null
+  );
+  const [crossCheckErrors, setCrossCheckErrors] = useState<
+    Record<string, string>
+  >({});
 
-  const [uploadState, setUploadState] = useState<UploadState>({ status: "idle" });
-  const initialDocIdRef = useRef<string | null>(null);
   const followUpTimersRef = useRef<Map<string, number>>(new Map());
   const chatScanMetaRef = useRef<
-    Map<string, { img: PreparedImage; docId: string | null }>
+    Map<string, { img: PreparedImage; docId: string | null; isSample: boolean }>
   >(new Map());
-  const captureTargetRef = useRef<MainTab>("screening");
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    loadChatHistory()
+  const [initialChatBoot] = useState<{
+    threads: ChatThread[];
+    activeId: string;
+  }>(() => {
+    const initialLang = loadLanguage();
+    const existing = loadChatThreads(initialLang);
+    if (existing.length > 0) {
+      const savedActive = loadActiveThreadId();
+      const matched = existing.find((t) => t.id === savedActive);
+      const chosen = matched ?? existing[0];
+      if (chosen) {
+        return { threads: existing, activeId: chosen.id };
+      }
+    }
+    const fresh = createChatThread(initialLang);
+    return { threads: [fresh], activeId: fresh.id };
+  });
+
+  const [threads, setThreads] = useState<ChatThread[]>(initialChatBoot.threads);
+  const [activeThreadId, setActiveThreadId] = useState<string>(
+    initialChatBoot.activeId
   );
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const found = initialChatBoot.threads.find(
+      (t) => t.id === initialChatBoot.activeId
+    );
+    return found ? found.messages : [];
+  });
+  const messagesThreadIdRef = useRef<string>(initialChatBoot.activeId);
+
   const [isStreaming, setIsStreaming] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const camInputRef = useRef<HTMLInputElement>(null);
+  const nativeCamInputRef = useRef<HTMLInputElement>(null);
   const chatViewRef = useRef<ChatViewHandle>(null);
 
   useEffect(() => {
@@ -129,8 +183,60 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    saveActiveThreadId(activeThreadId);
+  }, [activeThreadId]);
+
+  useEffect(() => {
+    saveStemProgress(stemProgress);
+  }, [stemProgress]);
+
+  useEffect(() => {
+    saveSidebarCollapsed(sidebarCollapsed);
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    void countTrainingImages().then(setTrainingImageCount);
+  }, []);
+
+  useEffect(() => {
+    if (messagesThreadIdRef.current !== activeThreadId) return;
+    const compact = compactMessagesForStorage(messages);
+    const derivedTitle = deriveThreadTitle(compact, language);
+    const hasPhoto = compact.some((m) => Boolean(m.hasPhoto));
+    const latestTime = compact[compact.length - 1]?.createdAt;
+
     saveChatHistory(messages);
-  }, [messages]);
+    setThreads((prev) => {
+      const exists = prev.some((t) => t.id === activeThreadId);
+      let next: ChatThread[];
+      if (exists) {
+        next = prev.map((t) =>
+          t.id === activeThreadId
+            ? {
+                ...t,
+                title: derivedTitle,
+                hasPhoto: Boolean(t.hasPhoto) || hasPhoto,
+                updatedAt: latestTime ?? t.updatedAt,
+                messages: compact,
+              }
+            : t
+        );
+      } else {
+        next = [
+          {
+            id: activeThreadId,
+            title: derivedTitle,
+            hasPhoto,
+            updatedAt: latestTime ?? new Date().toISOString(),
+            messages: compact,
+          },
+          ...prev,
+        ];
+      }
+      saveChatThreads(next);
+      return next;
+    });
+  }, [messages, activeThreadId, language]);
 
   useEffect(() => {
     if (!devToken) return;
@@ -142,12 +248,6 @@ export default function App() {
       active = false;
     };
   }, [devToken]);
-
-  useEffect(() => {
-    if (activeTab === "chat" && unreadChatCount > 0) {
-      setUnreadChatCount(0);
-    }
-  }, [activeTab, unreadChatCount]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -187,16 +287,11 @@ export default function App() {
     saveLanguage(next);
   };
 
-  const handleChangeTab = (next: MainTab) => {
-    setActiveTab(next);
-    if (next === "chat") {
-      setUnreadChatCount(0);
-    }
-  };
-
   const handleDevLogout = () => {
     const token = devToken;
     setDevToken(null);
+    setDevToolsOpen(false);
+    setTrainingHubOpen(false);
     if (token) {
       void fetch("/api/dev/logout", {
         method: "POST",
@@ -209,59 +304,44 @@ export default function App() {
 
   const handleOpenDevWorkbench = () => {
     setDevModalOpen(false);
-    setActiveTab("screening");
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => {
-      const el = document.getElementById("dev-testing-workbench");
-      el?.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }, 80);
+    setDevToolsOpen(true);
   };
 
-  const openPickerImmediate = (kind: "camera" | "photos", target: MainTab) => {
-    captureTargetRef.current = target;
-    if (kind === "camera") {
-      camInputRef.current?.click();
+  const handleRequestCameraOpen = () => {
+    // Open live camera modal directly on click so getUserMedia stays tied to user gesture.
+    savePermissionPromptSeen("camera");
+    setCameraModalOpen(true);
+  };
+
+  const handleRequestFileOpen = () => {
+    // Open file picker directly without capture attribute so users always pick from files.
+    savePermissionPromptSeen("photos");
+    fileInputRef.current?.click();
+  };
+
+  const handleRequestMicPermission = () => {
+    if (loadPermissionPromptSeen("microphone")) {
+      chatViewRef.current?.startVoiceRecognition();
+      return;
+    }
+    setPermissionDialog({ kind: "microphone", mode: "ask" });
+  };
+
+  const handlePermissionConfirm = (kind: PermissionKind) => {
+    savePermissionPromptSeen(kind);
+    setPermissionDialog(null);
+    if (kind === "microphone") {
+      chatViewRef.current?.startVoiceRecognition();
+    } else if (kind === "camera") {
+      setCameraModalOpen(true);
     } else {
       fileInputRef.current?.click();
     }
   };
 
-  const requestPermission = (kind: PermissionKind, target: MainTab) => {
-    pendingTargetRef.current = target;
-    if (loadPermissionPromptSeen(kind)) {
-      if (kind === "microphone") {
-        chatViewRef.current?.startVoiceRecognition();
-      } else {
-        openPickerImmediate(kind, target);
-      }
-      return;
-    }
-    setPermissionDialog({ kind, mode: "ask" });
-  };
-
-  const handlePermissionConfirm = (kind: PermissionKind) => {
-    savePermissionPromptSeen(kind);
-    const target = pendingTargetRef.current;
-    setPermissionDialog(null);
-
-    if (kind === "microphone") {
-      chatViewRef.current?.startVoiceRecognition();
-      return;
-    }
-    openPickerImmediate(kind, target);
-  };
-
   const handleToggleConsent = (next: boolean) => {
     setConsentEnabled(next);
     saveShareConsent(next);
-    if (!next && uploadState.status === "error") {
-      setUploadState({ status: "skipped_opt_out" });
-    }
   };
 
   const handleLoadLocalModelFiles = async (files: FileList) => {
@@ -343,6 +423,7 @@ export default function App() {
     fileName: string,
     chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
   ): Promise<ScanResult> => {
+    const parsedStem = parseStemFilename(fileName);
     const localReady = Boolean(getLoadedLocalModel());
     if (localReady) {
       const localRes = await classifyWithLocalModel(
@@ -363,6 +444,7 @@ export default function App() {
         observations: localRes.observations,
         top3: localRes.top3,
         probs: localRes.probs,
+        stemInfo: parsedStem,
         source: "mobilenet_tfjs",
       };
     }
@@ -381,6 +463,8 @@ export default function App() {
       observations: payload.observations || [],
       top3: payload.top3 || [],
       probs: payload.probs,
+      stemInfo: parsedStem,
+      stemVisual: payload.stemVisual,
       source: "cloud_ai",
       contextUsed: Boolean(payload.contextUsed),
       contextSummary: payload.contextSummary || "",
@@ -388,47 +472,23 @@ export default function App() {
     };
   };
 
-  const uploadInitialScan = async (
+  const uploadChatScan = async (
+    msgId: string,
     scan: ScanResult,
     img: PreparedImage,
     isSample: boolean
   ) => {
-    initialDocIdRef.current = null;
     if (isSample) {
-      setUploadState({ status: "skipped_sample" });
-      return;
-    }
-    if (!consentEnabled) {
-      setUploadState({ status: "skipped_opt_out" });
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId
+            ? { ...m, uploadState: { status: "skipped_sample" } }
+            : m
+        )
+      );
       return;
     }
 
-    setUploadState({ status: "uploading" });
-    try {
-      const id = await submitScreeningContribution({
-        submissionKind: "initial",
-        label: scan.label,
-        confidence: scan.confidence,
-        status: scan.status,
-        source: scan.source,
-        observations: scan.observations,
-        previewDataUrl: img.sharePreviewDataUrl,
-      });
-      initialDocIdRef.current = id;
-      setUploadState({ status: "sent" });
-    } catch (err) {
-      setUploadState({
-        status: "error",
-        message: getFriendlyUploadError(err),
-      });
-    }
-  };
-
-  const uploadChatScan = async (
-    msgId: string,
-    scan: ScanResult,
-    img: PreparedImage
-  ) => {
     if (!consentEnabled) {
       setMessages((prev) =>
         prev.map((m) =>
@@ -456,7 +516,7 @@ export default function App() {
         observations: scan.observations,
         previewDataUrl: img.sharePreviewDataUrl,
       });
-      chatScanMetaRef.current.set(msgId, { img, docId: id });
+      chatScanMetaRef.current.set(msgId, { img, docId: id, isSample: false });
       setMessages((prev) =>
         prev.map((m) =>
           m.id === msgId ? { ...m, uploadState: { status: "sent" } } : m
@@ -477,10 +537,11 @@ export default function App() {
   const scheduleFollowUpUpload = (
     key: string,
     parentDocId: string | null,
+    isSample: boolean,
     updated: ScanResult,
     answers: FollowUpAnswers
   ) => {
-    if (!consentEnabled) return;
+    if (!consentEnabled || isSample) return;
     const prevTimer = followUpTimersRef.current.get(key);
     if (prevTimer !== undefined) {
       window.clearTimeout(prevTimer);
@@ -504,95 +565,26 @@ export default function App() {
     followUpTimersRef.current.set(key, timer);
   };
 
-  const runAnalysis = async (
+  const runPreparedImageInChat = async (
     img: PreparedImage,
     fileName: string,
-    isSample: boolean
+    isSample: boolean,
+    promptLabel?: string
   ) => {
-    setIsAnalyzing(true);
-    setAnalyzeError(null);
-    setCrossCheckError(null);
-    setCurrentResult(null);
-    setUploadState({ status: "idle" });
-    initialDocIdRef.current = null;
-
-    try {
-      const chatContext = buildChatContextForAnalyze(messages);
-      const rawScan = await classifyImageShared(img, fileName, chatContext);
-      const scan: ScanResult = { ...rawScan, chatSynced: true };
-      const t = getTranslations(language);
-      const now = new Date().toISOString();
-      const userMsgId = `simg_${Date.now()}`;
-      const assistantMsgId = `sres_${Date.now() + 1}`;
-      const summaryHeader = `${t.chat.resultCardLabel}: ${scan.name} (${formatPercent(scan.confidence)}).`;
-      const contextLine =
-        scan.contextUsed && scan.contextSummary
-          ? `\n${language === "en" ? "Combined with chat notes" : "Kết hợp thông tin trò chuyện"}: ${scan.contextSummary}`
-          : "";
-      const bodyText = scan.detailedExplanation || scan.message;
-
-      const syncedUserMsg: ChatMessage = {
-        id: userMsgId,
-        role: "user",
-        text: isSample
-          ? `${t.chat.defaultImagePrompt} (${fileName})`
-          : t.chat.defaultImagePrompt,
-        imageThumb: img.thumbDataUrl,
-        createdAt: now,
-      };
-      const syncedBotMsg: ChatMessage = {
-        id: assistantMsgId,
-        role: "assistant",
-        text: `${summaryHeader}${contextLine}\n\n${bodyText}`,
-        createdAt: now,
-        scanResult: scan,
-      };
-
-      setCurrentResult(scan);
-      setChatContextResult(scan);
-      setMessages((prev) => [...prev, syncedUserMsg, syncedBotMsg]);
-      setUnreadChatCount((prev) => prev + 1);
-      setIsAnalyzing(false);
-      void uploadInitialScan(scan, img, isSample);
-    } catch (err) {
-      setAnalyzeError(
-        err instanceof Error
-          ? err.message
-          : language === "en"
-            ? "Could not check this photo. Please try again."
-            : "Chưa kiểm tra được ảnh. Bà con vui lòng thử lại nhé."
-      );
-      setIsAnalyzing(false);
-    }
-  };
-
-  const handleChatImageSelected = async (file: File) => {
-    setActiveTab("chat");
     setChatError(null);
-
     const userMsgId = `uimg_${Date.now()}`;
     const assistantMsgId = `ascan_${Date.now() + 1}`;
     const now = new Date().toISOString();
     const t = getTranslations(language);
 
-    let img: PreparedImage;
-    try {
-      img = await prepareImageFromFile(file);
-    } catch (err) {
-      setChatError(
-        err instanceof Error
-          ? err.message
-          : language === "en"
-            ? "Could not read this image file."
-            : "Không thể đọc tệp ảnh này."
-      );
-      return;
-    }
-
     const userImgMsg: ChatMessage = {
       id: userMsgId,
       role: "user",
-      text: t.chat.defaultImagePrompt,
+      text:
+        promptLabel ||
+        (isSample
+          ? `${t.chat.defaultImagePrompt} (${fileName})`
+          : t.chat.defaultImagePrompt),
       imageThumb: img.thumbDataUrl,
       createdAt: now,
     };
@@ -605,19 +597,23 @@ export default function App() {
       scanLoading: true,
     };
 
+    const contextSnapshot = buildChatContextForAnalyze(messages);
     setMessages((prev) => [...prev, userImgMsg, loadingMsg]);
-    chatScanMetaRef.current.set(assistantMsgId, { img, docId: null });
+    chatScanMetaRef.current.set(assistantMsgId, {
+      img,
+      docId: null,
+      isSample,
+    });
 
     try {
-      const chatContext = buildChatContextForAnalyze(messages);
-      const scan = await classifyImageShared(img, file.name, chatContext);
+      const scan = await classifyImageShared(img, fileName, contextSnapshot);
       setChatContextResult(scan);
-      setCurrentResult(scan);
       const contextLine =
         scan.contextUsed && scan.contextSummary
           ? `\n${language === "en" ? "Combined with chat notes" : "Kết hợp thông tin trò chuyện"}: ${scan.contextSummary}`
           : "";
       const bodyText = scan.detailedExplanation || scan.message;
+
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId
@@ -631,14 +627,41 @@ export default function App() {
             : m
         )
       );
-      void uploadChatScan(assistantMsgId, scan, img);
+      void uploadChatScan(assistantMsgId, scan, img, isSample);
+      if (!isSample) {
+        const storedUrl = img.previewDataUrl || img.sharePreviewDataUrl;
+        if (storedUrl) {
+          const safeLabel: ActiveClassKey = isActiveClassKey(scan.label)
+            ? scan.label
+            : "khong_phai_la_nhan";
+          const safeProbs: Record<ActiveClassKey, number> | undefined =
+            scan.probs
+              ? {
+                  choi_rong: Number(scan.probs.choi_rong ?? 0),
+                  healthy: Number(scan.probs.healthy ?? 0),
+                  khong_phai_la_nhan: Number(
+                    scan.probs.khong_phai_la_nhan ?? 0
+                  ),
+                }
+              : undefined;
+          void saveChatScanToTrainingDb({
+            imageDataUrl: storedUrl,
+            fileName,
+            label: safeLabel,
+            confidence: scan.confidence,
+            probs: safeProbs,
+          }).then(({ totalCount }) => {
+            setTrainingImageCount(totalCount);
+          });
+        }
+      }
     } catch (err) {
       const errText =
         err instanceof Error
           ? err.message
           : language === "en"
             ? "Could not check this photo. Please send it again."
-            : "Chưa kiểm tra được ảnh này. Bà con gửi lại nhé.";
+            : "Tôi chưa kiểm tra được ảnh này. Bạn gửi lại nhé.";
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId
@@ -649,19 +672,56 @@ export default function App() {
     }
   };
 
+  const handleChatImageFile = async (file: File) => {
+    setChatError(null);
+    try {
+      const img = await prepareImageFromFile(file);
+      await runPreparedImageInChat(img, file.name, false);
+    } catch (err) {
+      setChatError(
+        err instanceof Error
+          ? err.message
+          : language === "en"
+            ? "Could not read this image file."
+            : "Không thể đọc tệp ảnh này."
+      );
+    }
+  };
+
+  const handleSelectSample = async (sample: FarmerSample) => {
+    setChatError(null);
+    try {
+      const img = await prepareImageFromUrl(sample.src);
+      await runPreparedImageInChat(img, sample.label, true);
+    } catch (err) {
+      setChatError(
+        err instanceof Error
+          ? err.message
+          : language === "en"
+            ? "Could not load sample photo."
+            : "Không thể tải ảnh mẫu."
+      );
+    }
+  };
+
   const handleRetryChatUpload = (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     const meta = chatScanMetaRef.current.get(messageId);
     if (!msg?.scanResult || !meta) return;
-    void uploadChatScan(messageId, msg.scanResult, meta.img);
+    void uploadChatScan(messageId, msg.scanResult, meta.img, meta.isSample);
   };
 
-  const handleCrossCheckWithAi = async (scan: ScanResult) => {
-    setIsCrossChecking(true);
-    setCrossCheckError(null);
+  const handleCrossCheckScan = async (msgId: string, scan: ScanResult) => {
+    setCrossCheckingMsgId(msgId);
+    setCrossCheckErrors((prev) => {
+      const next = { ...prev };
+      delete next[msgId];
+      return next;
+    });
+
     try {
-      const imgToCheck =
-        preparedImage || (await prepareImageFromUrl(scan.imageThumb));
+      const meta = chatScanMetaRef.current.get(msgId);
+      const imgToCheck = meta?.img ?? (await prepareImageFromUrl(scan.imageThumb));
       const chatContext = buildChatContextForAnalyze(messages);
       const payload = await callCloudAnalyze(imgToCheck, chatContext);
       const crossCheck: CrossCheckResult = {
@@ -686,13 +746,16 @@ export default function App() {
             }
           : {}),
       };
-      setCurrentResult(updated);
-      setChatContextResult(updated);
 
-      if (!isSamplePreview && consentEnabled) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msgId ? { ...m, scanResult: updated } : m))
+      );
+      setChatContextResult((prev) => (prev?.id === scan.id ? updated : prev));
+
+      if (!meta?.isSample && consentEnabled) {
         void submitScreeningContribution({
           submissionKind: "cross_check",
-          parentSubmissionId: initialDocIdRef.current || undefined,
+          parentSubmissionId: meta?.docId || undefined,
           label: scan.label,
           confidence: scan.confidence,
           status: scan.status,
@@ -705,72 +768,15 @@ export default function App() {
         });
       }
     } catch (err) {
-      setCrossCheckError(
+      const errText =
         err instanceof Error
           ? err.message
           : language === "en"
             ? "Could not cross-check right now. Please try again later."
-            : "Chưa đối chiếu được lúc này. Bà con thử lại sau nhé."
-      );
+            : "Tôi chưa đối chiếu được lúc này. Bạn thử lại sau nhé.";
+      setCrossCheckErrors((prev) => ({ ...prev, [msgId]: errText }));
     } finally {
-      setIsCrossChecking(false);
-    }
-  };
-
-  const handleFileSelected = async (file: File) => {
-    setActiveTab("screening");
-    setAnalyzeError(null);
-    setCrossCheckError(null);
-    setCurrentResult(null);
-    setIsSamplePreview(false);
-    setActiveFileName(file.name);
-    setUploadState({ status: "idle" });
-
-    try {
-      const img = await prepareImageFromFile(file);
-      setPreparedImage(img);
-      setPreviewUrl(img.previewDataUrl);
-      await runAnalysis(img, file.name, false);
-    } catch (err) {
-      setAnalyzeError(
-        err instanceof Error
-          ? err.message
-          : language === "en"
-            ? "Could not read this image file."
-            : "Không thể đọc tệp ảnh này."
-      );
-    }
-  };
-
-  const handleSelectSample = async (sample: FarmerSample) => {
-    setActiveTab("screening");
-    setAnalyzeError(null);
-    setCrossCheckError(null);
-    setCurrentResult(null);
-    setIsSamplePreview(true);
-    setActiveFileName(sample.label);
-    setPreviewUrl(sample.src);
-    setUploadState({ status: "idle" });
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({
-      top: 0,
-      behavior: reducedMotion ? "auto" : "smooth",
-    });
-
-    try {
-      const img = await prepareImageFromUrl(sample.src);
-      setPreparedImage(img);
-      await runAnalysis(img, sample.label, true);
-    } catch (err) {
-      setAnalyzeError(
-        err instanceof Error
-          ? err.message
-          : language === "en"
-            ? "Could not load sample photo."
-            : "Không thể tải ảnh mẫu."
-      );
+      setCrossCheckingMsgId(null);
     }
   };
 
@@ -778,62 +784,10 @@ export default function App() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (captureTargetRef.current === "chat") {
-      void handleChatImageSelected(file);
-    } else {
-      void handleFileSelected(file);
-    }
-  };
-
-  const handleResetScan = () => {
-    setPreparedImage(null);
-    setPreviewUrl(null);
-    setActiveFileName(null);
-    setIsSamplePreview(false);
-    setAnalyzeError(null);
-    setCrossCheckError(null);
-    setCurrentResult(null);
-    setUploadState({ status: "idle" });
-    initialDocIdRef.current = null;
-  };
-
-  const handleRetryAnalyze = () => {
-    if (preparedImage && activeFileName) {
-      void runAnalysis(preparedImage, activeFileName, isSamplePreview);
-    }
-  };
-
-  const handleRetryUpload = () => {
-    if (currentResult && preparedImage && !isSamplePreview) {
-      void uploadInitialScan(currentResult, preparedImage, false);
-    }
+    void handleChatImageFile(file);
   };
 
   const handleUpdateFollowUp = (scanId: string, answers: FollowUpAnswers) => {
-    if (currentResult && currentResult.id === scanId) {
-      const hasAnswers = Object.values(answers).some(Boolean);
-      const summary = hasAnswers
-        ? evaluateFollowUp(currentResult, answers, threshold)
-        : undefined;
-      const updated: ScanResult = {
-        ...currentResult,
-        followUpAnswers: answers,
-        followUpSummary: summary,
-      };
-      setCurrentResult(updated);
-      setChatContextResult((prev) => (prev?.id === scanId ? updated : prev));
-
-      if (hasAnswers && !isSamplePreview) {
-        scheduleFollowUpUpload(
-          `screen_${scanId}`,
-          initialDocIdRef.current,
-          updated,
-          answers
-        );
-      }
-      return;
-    }
-
     let updatedScanForUpload: ScanResult | null = null;
     let parentMsgId: string | null = null;
 
@@ -866,6 +820,7 @@ export default function App() {
         scheduleFollowUpUpload(
           `chat_${scanId}`,
           meta?.docId || null,
+          Boolean(meta?.isSample),
           finalUpdated,
           answers
         );
@@ -873,11 +828,62 @@ export default function App() {
     }
   };
 
-  const handleAskAboutResult = () => {
-    if (currentResult) {
-      setChatContextResult(currentResult);
+  const handleSelectThread = (threadId: string) => {
+    if (isStreaming) return;
+    const target = threads.find((t) => t.id === threadId);
+    if (!target) return;
+    setChatError(null);
+    setChatContextResult(null);
+    messagesThreadIdRef.current = target.id;
+    setActiveThreadId(target.id);
+    setMessages(target.messages);
+  };
+
+  const handleNewChat = () => {
+    if (isStreaming) return;
+    const current = threads.find((t) => t.id === activeThreadId);
+    if (current && current.messages.length === 0 && messages.length === 0) {
+      setChatError(null);
+      return;
     }
-    handleChangeTab("chat");
+    const fresh = createChatThread(language);
+    setChatError(null);
+    setChatContextResult(null);
+    chatScanMetaRef.current.clear();
+    messagesThreadIdRef.current = fresh.id;
+    setThreads((prev) => {
+      const next = [fresh, ...prev];
+      saveChatThreads(next);
+      return next;
+    });
+    setActiveThreadId(fresh.id);
+    setMessages([]);
+  };
+
+  const handleDeleteThread = (threadId: string) => {
+    if (isStreaming) return;
+    setThreads((prev) => {
+      const remaining = prev.filter((t) => t.id !== threadId);
+      if (remaining.length === 0) {
+        const fresh = createChatThread(language);
+        messagesThreadIdRef.current = fresh.id;
+        setActiveThreadId(fresh.id);
+        setMessages([]);
+        clearChatHistory();
+        saveChatThreads([fresh]);
+        return [fresh];
+      }
+      if (threadId === activeThreadId) {
+        const nextActive = remaining[0];
+        if (nextActive) {
+          messagesThreadIdRef.current = nextActive.id;
+          setActiveThreadId(nextActive.id);
+          setMessages(nextActive.messages);
+        }
+      }
+      saveChatThreads(remaining);
+      return remaining;
+    });
   };
 
   const handleInsertOfflineQa = (question: string, answer: string) => {
@@ -897,13 +903,6 @@ export default function App() {
     };
     setChatError(null);
     setMessages((prev) => [...prev, userMsg, botMsg]);
-  };
-
-  const handleClearChat = () => {
-    setMessages([]);
-    setChatError(null);
-    chatScanMetaRef.current.clear();
-    clearChatHistory();
   };
 
   const sendChatMessage = async (text: string) => {
@@ -934,12 +933,21 @@ export default function App() {
     setMessages((prev) => [...prev, userMsg, placeholderMsg]);
 
     try {
+      const matchedFaqs = await findBestFaqMatchesAsync(text, language, 3).catch(
+        () => []
+      );
+      const faqReferences = matchedFaqs.map((item) => ({
+        q: language === "en" ? item.qEn : item.qVi,
+        a: language === "en" ? item.aEn : item.aVi,
+      }));
+
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language,
           messages: historyForApi,
+          faqReferences,
           lastResult: contextToUse
             ? {
                 label: contextToUse.label,
@@ -958,15 +966,14 @@ export default function App() {
           error?: string;
         };
         if (response.status === 429) {
-          await loadFaqDataset().catch(() => null);
-          const fallbackMatches = findBestFaqMatches(text, language, 1);
-          if (fallbackMatches.length > 0) {
-            const best = fallbackMatches[0];
-            const offlineAnswer = language === "en" ? best.aEn : best.aVi;
+          const best = matchedFaqs[0];
+          if (best) {
+            const rawOffline = language === "en" ? best.aEn : best.aVi;
+            const offlineAnswer = formatVariedOfflineAnswer(rawOffline, language);
             const prefix =
               language === "en"
-                ? "(Free AI limit temporarily reached — sharing the closest answer from the 3,000 Q&A library)\n\n"
-                : "(AI miễn phí tạm hết lượt trong ít phút — mình gửi câu trả lời gần nhất từ ngân hàng 3.000 câu hỏi nhé)\n\n";
+                ? "(Free AI limit temporarily reached — sharing a varied answer from the 10,000 Q&A library)\n\n"
+                : "(AI miễn phí tạm hết lượt trong ít phút — tôi gửi câu trả lời gần nhất từ ngân hàng 10.000 câu hỏi nhé)\n\n";
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
@@ -1055,7 +1062,7 @@ export default function App() {
                   text:
                     language === "en"
                       ? "I could not prepare a reply yet. Please try asking again."
-                      : "Mình chưa kịp soạn câu trả lời. Bà con hỏi lại giúp mình nhé.",
+                      : "Tôi chưa kịp soạn câu trả lời. Bạn hỏi lại giúp tôi nhé.",
                 }
               : m
           )
@@ -1067,7 +1074,7 @@ export default function App() {
           ? err.message
           : language === "en"
             ? "Could not send your message. Please check your connection and retry."
-            : "Chưa gửi được câu hỏi. Bà con kiểm tra mạng và thử lại nhé.";
+            : "Tôi chưa gửi được câu hỏi. Bạn kiểm tra mạng và thử lại nhé.";
       setChatError(errText);
       setMessages((prev) =>
         prev.filter((m) => m.id !== assistantId || m.text.length > 0)
@@ -1077,9 +1084,35 @@ export default function App() {
     }
   };
 
+  const stemTotalLogged = STEM_VARIETY_TRACKS.reduce((sum, v) => {
+    const totals = getVarietyTotals(
+      stemProgress[v.code] ?? createEmptyVarietyCounts()
+    );
+    return sum + totals.totalAll;
+  }, 0);
+
+  const handleUpdateStemBucket = (
+    varietyCode: StemVarietyCode,
+    bucket: StemBucketKey,
+    delta: number
+  ) => {
+    setStemProgress((prev) =>
+      updateVarietyBucket(prev, varietyCode, bucket, delta)
+    );
+  };
+
+  const handleResetStemProgress = () => {
+    setStemProgress(createInitialStemProgress());
+  };
+
+  const activeThreadTitle =
+    threads.find((t) => t.id === activeThreadId)?.title ||
+    (language === "en" ? "New conversation" : "Cuộc trò chuyện mới");
+
   return (
     <ErrorBoundary>
-      <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bg-[#FBF8F1] text-[#1F241E]">
+      <div className="flex h-dvh min-w-0 flex-col overflow-hidden bg-[#F0F2F0] text-[#1F241E] md:flex-row">
+        {/* Direct file picker (NO capture attribute so it always opens files/gallery) */}
         <input
           ref={fileInputRef}
           type="file"
@@ -1088,8 +1121,9 @@ export default function App() {
           className="sr-only"
           tabIndex={-1}
         />
+        {/* Native camera fallback if getUserMedia is unavailable or denied */}
         <input
-          ref={camInputRef}
+          ref={nativeCamInputRef}
           type="file"
           accept="image/*"
           capture="environment"
@@ -1098,90 +1132,138 @@ export default function App() {
           tabIndex={-1}
         />
 
-        <TopHeader
-          activeTab={activeTab}
-          hasScanContext={Boolean(chatContextResult)}
-          unreadChatCount={unreadChatCount}
+        {/* Zalo-style slim green left icon rail (desktop & tablet) */}
+        <DesktopSideRail
           language={language}
           devModeActive={Boolean(devToken)}
-          onChangeTab={handleChangeTab}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebarCollapse={() => setSidebarCollapsed((prev) => !prev)}
           onChangeLanguage={handleChangeLanguage}
+          onOpenFaq={() => setFaqModalOpen(true)}
+          onOpenDevTools={() => setDevToolsOpen(true)}
+          onResetToChat={() => {
+            setFaqModalOpen(false);
+            setTrainingHubOpen(false);
+          }}
           onLogoDevTrigger={() => setDevModalOpen(true)}
         />
 
-        <OfflineIndicator language={language} />
-
-        <main className="min-w-0 flex-1">
-          {activeTab === "screening" ? (
-            <ScreeningView
-              language={language}
-              previewUrl={previewUrl}
-              isSamplePreview={isSamplePreview}
-              isAnalyzing={isAnalyzing}
-              isCrossChecking={isCrossChecking}
-              analyzeError={analyzeError}
-              crossCheckError={crossCheckError}
-              result={currentResult}
-              consentEnabled={consentEnabled}
-              uploadState={uploadState}
-              localModelName={localModelName}
-              localModelLoading={localModelLoading}
-              localModelError={localModelError}
-              onToggleConsent={handleToggleConsent}
-              onTriggerCamera={() => requestPermission("camera", "screening")}
-              onTriggerFile={() => requestPermission("photos", "screening")}
-              onSelectSample={(sample) => void handleSelectSample(sample)}
-              onRetryAnalyze={handleRetryAnalyze}
-              onRetryUpload={handleRetryUpload}
-              onResetScan={handleResetScan}
-              onCrossCheckWithAi={(scan) => void handleCrossCheckWithAi(scan)}
-              onUpdateFollowUp={handleUpdateFollowUp}
-              onAskAboutResult={handleAskAboutResult}
-              onLoadLocalModelFiles={(files) =>
-                void handleLoadLocalModelFiles(files)
-              }
-              onUnloadLocalModel={handleUnloadLocalModel}
-              devModeActive={Boolean(devToken)}
-              threshold={threshold}
-              testerImageCount={testerImageCount}
-              onTesterCountChange={setTesterImageCount}
-            />
-          ) : (
-            <ChatView
-              ref={chatViewRef}
-              language={language}
-              messages={messages}
-              isStreaming={isStreaming}
-              chatError={chatError}
-              contextResult={chatContextResult}
-              onChangeLanguage={handleChangeLanguage}
-              onClearContext={() => setChatContextResult(null)}
-              onSendMessage={(text) => void sendChatMessage(text)}
-              onRequestMediaPermission={(kind) =>
-                requestPermission(kind, "chat")
-              }
-              onRequestMicPermission={() =>
-                requestPermission("microphone", "chat")
-              }
-              onShowPermissionStatus={(kind, mode) =>
-                setPermissionDialog({ kind, mode })
-              }
-              onUpdateScanFollowUp={handleUpdateFollowUp}
-              onRetryScanUpload={handleRetryChatUpload}
-              onInsertOfflineQa={handleInsertOfflineQa}
-              onClearChat={handleClearChat}
-              autoOpenFaq={autoOpenFaq}
-              onAutoOpenFaqHandled={() => setAutoOpenFaq(false)}
-              devModeActive={Boolean(devToken)}
-            />
-          )}
+        <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <ChatSidebar
+            language={language}
+            threads={threads}
+            activeThreadId={activeThreadId}
+            mobileOpen={sidebarMobileOpen}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            consentEnabled={consentEnabled}
+            devModeActive={Boolean(devToken)}
+            localModelName={localModelName}
+            testerImageCount={testerImageCount}
+            trainingImageCount={trainingImageCount}
+            onToggleConsent={handleToggleConsent}
+            onOpenSharingInfo={() => setSharingInfoOpen(true)}
+            onCloseMobile={() => setSidebarMobileOpen(false)}
+            onSelectThread={handleSelectThread}
+            onNewThread={handleNewChat}
+            onDeleteThread={handleDeleteThread}
+            onOpenFaq={() => setFaqModalOpen(true)}
+            onOpenDevTools={() => setDevToolsOpen(true)}
+          />
+          <ChatView
+            ref={chatViewRef}
+            language={language}
+            activeThreadTitle={activeThreadTitle}
+            messages={messages}
+            isStreaming={isStreaming}
+            chatError={chatError}
+            contextResult={chatContextResult}
+            devModeActive={Boolean(devToken)}
+            threshold={threshold}
+            crossCheckingMsgId={crossCheckingMsgId}
+            crossCheckErrors={crossCheckErrors}
+            onChangeLanguage={handleChangeLanguage}
+            onClearContext={() => setChatContextResult(null)}
+            onSendMessage={(text) => void sendChatMessage(text)}
+            onSelectSample={(sample) => void handleSelectSample(sample)}
+            onCrossCheckScan={(msgId, scan) =>
+              void handleCrossCheckScan(msgId, scan)
+            }
+            onRequestCameraOpen={handleRequestCameraOpen}
+            onRequestFileOpen={handleRequestFileOpen}
+            onRequestMicPermission={handleRequestMicPermission}
+            onShowPermissionStatus={(kind, mode) =>
+              setPermissionDialog({ kind, mode })
+            }
+            onUpdateScanFollowUp={handleUpdateFollowUp}
+            onRetryScanUpload={handleRetryChatUpload}
+            onOpenSidebar={() => setSidebarMobileOpen(true)}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebarCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            onNewChat={handleNewChat}
+            onLogoDevTrigger={() => setDevModalOpen(true)}
+          />
         </main>
 
-        <MobileBottomNav
-          activeTab={activeTab}
-          unreadChatCount={unreadChatCount}
+        <LiveCameraModal
+          open={cameraModalOpen}
           language={language}
-          onChangeTab={handleChangeTab}
+          onCaptureFile={(file) => void handleChatImageFile(file)}
+          onFallbackNativeCamera={() => nativeCamInputRef.current?.click()}
+          onFallbackFilePicker={() => fileInputRef.current?.click()}
+          onClose={() => setCameraModalOpen(false)}
+        />
+
+        <FaqBankModal
+          open={faqModalOpen}
+          language={language}
+          devModeActive={Boolean(devToken)}
+          onClose={() => setFaqModalOpen(false)}
+          onSelectQuestion={handleInsertOfflineQa}
+        />
+
+        <AnonymousSharingInfoModal
+          open={sharingInfoOpen}
+          language={language}
+          consentEnabled={consentEnabled}
+          onToggleConsent={handleToggleConsent}
+          onClose={() => setSharingInfoOpen(false)}
+        />
+
+        {devToken ? (
+          <TrainingHubModal
+            open={trainingHubOpen}
+            language={language}
+            threshold={threshold}
+            stemProgress={stemProgress}
+            onUpdateStemBucket={handleUpdateStemBucket}
+            onResetStemProgress={handleResetStemProgress}
+            onImageCountChange={setTrainingImageCount}
+            onClose={() => setTrainingHubOpen(false)}
+          />
+        ) : null}
+
+        <DevToolsModal
+          open={devToolsOpen && Boolean(devToken)}
+          language={language}
+          threshold={threshold}
+          testerImageCount={testerImageCount}
+          trainingImageCount={trainingImageCount}
+          stemTotalLogged={stemTotalLogged}
+          localModelName={localModelName}
+          localModelLoading={localModelLoading}
+          localModelError={localModelError}
+          onLoadLocalModelFiles={(files) =>
+            void handleLoadLocalModelFiles(files)
+          }
+          onUnloadLocalModel={handleUnloadLocalModel}
+          onSelectSample={(sample) => void handleSelectSample(sample)}
+          onTesterCountChange={setTesterImageCount}
+          onOpenTrainingHub={() => {
+            setDevToolsOpen(false);
+            setTrainingHubOpen(true);
+          }}
+          onClose={() => setDevToolsOpen(false)}
         />
 
         <PermissionPromptCard

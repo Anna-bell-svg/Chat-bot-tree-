@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, FlaskConical } from "lucide-react";
 import type { AppLanguage } from "@/src/lib/storage";
 import { SampleSimulationPanel } from "./SampleSimulationPanel";
-import type { FarmerSample } from "./ScreeningView";
+import type { FarmerSample } from "@/src/lib/farmerSamples";
 import { TesterImageLibrary } from "./TesterImageLibrary";
 
 interface DevTestingWorkbenchProps {

@@ -1,0 +1,24 @@
+{
+  "classes": [
+    "choi_rong",
+    "healthy",
+    "khong_phai_la_nhan"
+  ],
+  "img_size": 224,
+  "threshold": 0.7,
+  "reject_class": "khong_phai_la_nhan",
+  "disease_info": {
+    "choi_rong": {
+      "name": "Nghi bệnh chổi rồng",
+      "advice": "Lá có dấu hiệu nghi bệnh chổi rồng. Bạn nên đánh dấu cây và báo cán bộ khuyến nông xem trực tiếp trước khi cắt tỉa hay phun thuốc."
+    },
+    "healthy": {
+      "name": "Lá khỏe mạnh",
+      "advice": "Lá nhãn nhìn khỏe mạnh. Bạn tiếp tục chăm sóc bình thường và theo dõi thêm các đợt chồi non mới."
+    },
+    "khong_phai_la_nhan": {
+      "name": "Không phải lá nhãn",
+      "advice": "Ảnh chưa rõ hoặc không phải lá nhãn. Bạn vui lòng chụp lại gần một chiếc lá hoặc chồi nhãn đủ sáng nhé."
+    }
+  }
+}

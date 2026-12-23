@@ -143,13 +143,13 @@ const VI: TranslationBundle = {
     microphone: {
       askTitle: "Cho phép bật micro để nói câu hỏi",
       askBody:
-        "Bà con có thể nói trực tiếp bằng tiếng Việt hoặc tiếng Anh, ứng dụng sẽ tự điền chữ vào ô tin nhắn để khỏi phải gõ nhiều.",
+        "Bạn có thể nói trực tiếp bằng tiếng Việt hoặc tiếng Anh, ứng dụng sẽ tự điền chữ vào ô tin nhắn để khỏi phải gõ nhiều.",
       askNote:
         "Giọng nói chỉ dùng để chuyển thành chữ ngay trên trình duyệt, không lưu lại tệp ghi âm.",
       askConfirm: "Bật micro",
       deniedTitle: "Micro đang bị chặn trên trình duyệt",
       deniedBody:
-        "Trình duyệt chưa cho phép ứng dụng dùng micro nên chưa nghe được câu hỏi của bà con.",
+        "Trình duyệt chưa cho phép ứng dụng dùng micro nên tôi chưa nghe được câu hỏi của bạn.",
       deniedSteps: [
         "Bấm vào biểu tượng ổ khóa hoặc cài đặt bên cạnh thanh địa chỉ web.",
         "Chuyển mục Micro sang chế độ Cho phép (Allow).",
@@ -157,14 +157,14 @@ const VI: TranslationBundle = {
       ],
       unsupportedTitle: "Thiết bị chưa hỗ trợ nhập bằng giọng nói",
       unsupportedBody:
-        "Trình duyệt trên máy này chưa có tính năng nhận diện giọng nói. Bà con vẫn có thể gõ câu hỏi, bấm gợi ý nhanh hoặc gửi ảnh lá nhãn bình thường.",
+        "Trình duyệt trên máy này chưa có tính năng nhận diện giọng nói. Bạn vẫn có thể gõ câu hỏi, bấm gợi ý nhanh hoặc gửi ảnh lá nhãn bình thường.",
     },
     camera: {
       askTitle: "Cho phép mở máy ảnh chụp lá nhãn",
       askBody:
         "Dùng máy ảnh để chụp gần một chiếc lá hoặc chồi nhãn ngay ngoài vườn giúp kiểm tra dấu hiệu bệnh chổi rồng rõ hơn.",
       askNote:
-        "Ứng dụng chỉ mở máy ảnh khi bà con bấm chụp; việc gửi ảnh đóng góp luôn theo đúng công tắc xin phép.",
+        "Ứng dụng chỉ mở máy ảnh khi bạn bấm chụp; việc gửi ảnh đóng góp luôn theo đúng công tắc xin phép.",
       askConfirm: "Mở máy ảnh",
       deniedTitle: "Máy ảnh đang bị chặn trên trình duyệt",
       deniedBody:
@@ -176,14 +176,14 @@ const VI: TranslationBundle = {
       ],
       unsupportedTitle: "Không mở được máy ảnh trực tiếp",
       unsupportedBody:
-        "Bà con có thể chụp bằng ứng dụng máy ảnh sẵn có rồi bấm Chọn từ thư viện để kiểm tra nhé.",
+        "Bạn có thể chụp bằng ứng dụng máy ảnh sẵn có rồi bấm Chọn từ thư viện để kiểm tra nhé.",
     },
     photos: {
       askTitle: "Cho phép chọn ảnh từ thiết bị",
       askBody:
         "Chọn ảnh lá hoặc chồi nhãn đã chụp sẵn trong máy để kiểm tra nhanh tình trạng khỏe mạnh hay nghi bệnh chổi rồng.",
       askNote:
-        "Chỉ ảnh bà con chủ động chọn mới được đưa vào ứng dụng để kiểm tra.",
+        "Chỉ ảnh bạn chủ động chọn mới được đưa vào ứng dụng để kiểm tra.",
       askConfirm: "Chọn ảnh",
       deniedTitle: "Chưa mở được thư viện ảnh",
       deniedBody:
@@ -195,22 +195,22 @@ const VI: TranslationBundle = {
       ],
       unsupportedTitle: "Thiết bị chưa hỗ trợ chọn tệp ảnh",
       unsupportedBody:
-        "Bà con thử mở ứng dụng bằng Chrome hoặc Safari phiên bản mới hơn nhé.",
+        "Bạn thử mở ứng dụng bằng Chrome hoặc Safari phiên bản mới hơn nhé.",
     },
   },
   screen: {
     heroTitle: "Chụp lá nhãn để kiểm tra nhanh",
     heroSubtitle:
-      "Ứng dụng hỗ trợ bà con nhận biết sớm dấu hiệu nghi bệnh chổi rồng trên lá và chồi nhãn.",
+      "Ứng dụng hỗ trợ bạn nhận biết sớm dấu hiệu nghi bệnh chổi rồng trên lá và chồi nhãn.",
     btnCamera: "Chụp ảnh ngay",
     btnGallery: "Chọn từ máy",
     photoTip:
       "Mẹo nhỏ: Đưa máy lại gần một chiếc lá hoặc chồi non ở nơi đủ sáng để kết quả rõ ràng hơn.",
     consentTitle: "Cho phép gửi ảnh giúp cải thiện nhận diện",
     consentOnDesc:
-      "Khi bà con chụp hoặc chọn ảnh thật, hệ thống sẽ tự động gửi ảnh nhỏ kèm kết quả để nhóm dự án kiểm tra và giúp ứng dụng nhận diện đúng hơn. Không thu thập tên hay số điện thoại.",
+      "Khi bạn chụp hoặc chọn ảnh thật, hệ thống sẽ tự động gửi ảnh nhỏ kèm kết quả để nhóm dự án kiểm tra và giúp ứng dụng nhận diện đúng hơn. Không thu thập tên hay số điện thoại.",
     consentOffDesc:
-      "Đang tắt chia sẻ. Ảnh bà con chụp chỉ dùng để kiểm tra ngay lúc này và không gửi lưu lên đám mây.",
+      "Đang tắt chia sẻ. Ảnh bạn chụp chỉ dùng để kiểm tra ngay lúc này và không gửi lưu lên đám mây.",
     consentAria: "Cho phép gửi ảnh đóng góp",
     samplesTitle: "Xem thử bằng ảnh chụp thật ngoài vườn:",
     sampleHealthyLabel: "Lá nhãn khỏe",
@@ -221,7 +221,7 @@ const VI: TranslationBundle = {
     sampleBroomCaption: "Chụp lá thật ngoài vườn",
     sampleBroomBadge: "Chụp thực địa",
     samplesCredit:
-      "Nguồn ảnh mẫu thật: Wikimedia Commons (Gihan Jayaweera · CC BY-SA 3.0; Dinkum · CC0). Riêng mẫu bệnh chổi rồng để bà con tự chụp thực tế, không dùng ảnh vẽ AI. Ảnh mẫu xem thử không gửi lên máy chủ.",
+      "Nguồn ảnh mẫu thật: Wikimedia Commons (Gihan Jayaweera · CC BY-SA 3.0; Dinkum · CC0). Riêng mẫu bệnh chổi rồng để bạn tự chụp thực tế, không dùng ảnh vẽ AI. Ảnh mẫu xem thử không gửi lên máy chủ.",
     advancedTitle: "Tùy chọn nâng cao (mô hình riêng)",
     advancedDesc:
       "Dành cho người phụ trách dự án: nạp sẵn tệp mô hình MobileNetV2 (model.json, các tệp .bin và labels.json) để chạy trực tiếp trên máy.",
@@ -230,16 +230,16 @@ const VI: TranslationBundle = {
     advancedLoading: "Đang nạp mô hình…",
     advancedPickBtn: "Chọn tệp mô hình (.json / .bin)",
     previewSampleTag: "Đang xem ảnh mẫu thử",
-    previewUserTag: "Ảnh bà con vừa chọn",
+    previewUserTag: "Ảnh bạn vừa chọn",
     changePhoto: "Chọn ảnh khác",
     analyzingTitle: "Đang xem kỹ ảnh lá nhãn…",
-    analyzingSubtitle: "Bà con chờ trong giây lát nhé.",
+    analyzingSubtitle: "Bạn chờ tôi trong giây lát nhé.",
     analyzeErrorTitle: "Chưa kiểm tra được ảnh này",
     retry: "Thử lại",
     retake: "Chụp lại",
     resultHeading: "Kết quả kiểm tra ban đầu",
     confidenceLabel: "Mức độ chắc chắn",
-    adviceHeading: "Khuyến nghị cho bà con",
+    adviceHeading: "Khuyến nghị cho bạn",
     observationsHeading: "Những dấu hiệu nhìn thấy",
     crossCheckDone: "Kết quả đối chiếu thêm",
     crossCheckPrompt:
@@ -247,21 +247,21 @@ const VI: TranslationBundle = {
     crossCheckRunning: "Đang đối chiếu…",
     crossCheckBtn: "Đối chiếu thêm",
     uploadUploading: "Đang gửi mẫu kiểm tra giúp cải thiện nhận diện…",
-    uploadSent: "Đã gửi mẫu kiểm tra. Cảm ơn bà con đã đóng góp.",
+    uploadSent: "Đã gửi mẫu kiểm tra. Cảm ơn bạn đã đóng góp.",
     uploadSkippedSample: "Đây là ảnh mẫu thử nên không gửi lưu lên máy chủ.",
     uploadSkippedOptOut:
-      "Bà con đang tắt chia sẻ — ảnh này chỉ kiểm tra trên máy.",
+      "Bạn đang tắt chia sẻ — ảnh này chỉ kiểm tra trên máy.",
     uploadRetry: "Thử gửi lại",
     askAboutResultBtn: "Hỏi thêm về kết quả này",
     scanAnotherBtn: "Chụp lá khác",
     followUpToggle: "Kiểm tra kỹ hơn bằng 4 câu hỏi nhanh",
     followUpTitle: "Xác nhận nhanh 4 dấu hiệu trên cây",
     followUpSubtitle:
-      "Bà con nhìn trực tiếp lá và chồi trên cây rồi bấm chọn đáp án gần đúng nhất.",
+      "Bạn nhìn trực tiếp lá và chồi trên cây rồi bấm chọn đáp án gần đúng nhất.",
     followUpAnsweredPrefix: "Sau khi trả lời",
     followUpAnsweredSuffix: "câu",
     disclaimer:
-      "Lưu ý: Kết quả chỉ mang tính sàng lọc ban đầu. Khi nghi bệnh chổi rồng, bà con nên báo cán bộ khuyến nông địa phương kiểm tra trực tiếp trước khi xử lý.",
+      "Lưu ý: Kết quả chỉ mang tính sàng lọc ban đầu. Khi nghi bệnh chổi rồng, bạn nên báo cán bộ khuyến nông địa phương kiểm tra trực tiếp trước khi xử lý.",
     yes: "Có",
     no: "Không",
     unknown: "Không rõ",
@@ -271,7 +271,7 @@ const VI: TranslationBundle = {
     detachContext: "Bỏ gắn",
     detachContextAria: "Bỏ gắn kết quả ảnh",
     emptyTitle: "Trò chuyện cùng Nhãn Xanh",
-    emptySubtitleBeforePhoto: "Bà con bấm biểu tượng",
+    emptySubtitleBeforePhoto: "Bạn bấm biểu tượng",
     emptySubtitlePhotoWord: "ảnh",
     emptySubtitleMid: "để gửi lá nhãn kiểm tra ngay, bấm",
     emptySubtitleMicWord: "micro",
@@ -283,8 +283,8 @@ const VI: TranslationBundle = {
       "Thấy cây nghi chổi rồng nên làm gì trước?",
       "Chụp ảnh lá nhãn thế nào cho dễ kiểm tra?",
     ],
-    defaultImagePrompt: "Kiểm tra giúp mình lá nhãn này nhé",
-    analyzingBubble: "Đang xem kỹ ảnh lá nhãn bà con vừa gửi…",
+    defaultImagePrompt: "Kiểm tra giúp tôi lá nhãn này nhé",
+    analyzingBubble: "Tôi đang xem kỹ ảnh lá nhãn bạn vừa gửi…",
     resultCardLabel: "Kết quả kiểm tra nhanh",
     confidenceLabel: "Độ chắc chắn",
     uploadUploading: "Đang gửi mẫu kiểm tra…",
@@ -304,12 +304,12 @@ const VI: TranslationBundle = {
     sendAria: "Gửi câu hỏi",
     micStartAria: "Nói câu hỏi bằng micro",
     micStopAria: "Dừng ghi giọng nói",
-    voiceNotClear: "Chưa nghe rõ giọng nói. Bà con bấm lại nút micro và nói gần hơn nhé.",
-    voiceStartError: "Không mở được micro lúc này. Bà con thử bấm lại hoặc gõ câu hỏi nhé.",
+    voiceNotClear: "Tôi chưa nghe rõ giọng nói. Bạn bấm lại nút micro và nói gần hơn nhé.",
+    voiceStartError: "Không mở được micro lúc này. Bạn thử bấm lại hoặc gõ câu hỏi nhé.",
   },
   errorBoundary: {
     title: "Ứng dụng gặp trục trặc nhỏ",
-    body: "Bà con bấm tải lại trang để tiếp tục kiểm tra lá nhãn nhé.",
+    body: "Bạn bấm tải lại trang để tiếp tục kiểm tra lá nhãn nhé.",
     reload: "Tải lại ứng dụng",
   },
   followUpQuestions: {
@@ -319,7 +319,7 @@ const VI: TranslationBundle = {
     },
     choi_bien_dang: {
       prompt: "Đầu chồi hoặc nhánh non có bị ngắn lại, mọc chụm bất thường không?",
-      hint: "Bà con nhìn thêm các chồi ngay cạnh lá vừa chụp.",
+      hint: "Bạn nhìn thêm các chồi ngay cạnh lá vừa chụp.",
     },
     trieu_chung_khac: {
       prompt: "Có thấy dấu hiệu lạ khác như đốm nâu, phấn trắng hay cháy mép lá không?",
@@ -337,11 +337,11 @@ const VI: TranslationBundle = {
   },
   statusDefaultAdvice: {
     choi_rong:
-      "Lá có dấu hiệu nghi bệnh chổi rồng. Bà con nên đánh dấu cây và báo cán bộ khuyến nông xem trực tiếp trước khi cắt tỉa hay phun thuốc.",
+      "Lá có dấu hiệu nghi bệnh chổi rồng. Bạn nên đánh dấu cây và báo cán bộ khuyến nông xem trực tiếp trước khi cắt tỉa hay phun thuốc.",
     healthy:
-      "Lá nhãn nhìn khỏe mạnh. Bà con tiếp tục chăm sóc bình thường và theo dõi thêm các đợt chồi non mới.",
+      "Lá nhãn nhìn khỏe mạnh. Bạn tiếp tục chăm sóc bình thường và theo dõi thêm các đợt chồi non mới.",
     khong_phai_la_nhan:
-      "Ảnh chưa rõ hoặc không phải lá nhãn. Bà con vui lòng chụp lại gần một chiếc lá hoặc chồi nhãn đủ sáng nhé.",
+      "Ảnh chưa rõ hoặc không phải lá nhãn. Bạn vui lòng chụp lại gần một chiếc lá hoặc chồi nhãn đủ sáng nhé.",
   },
 };
 

@@ -50,8 +50,8 @@ Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên mà
 
 ### Chạy thử tại máy (Local)
 ```bash
-git clone https://github.com/Anna-bell-svg/Project-chat-bot-tree.github.io.git
-cd Project-chat-bot-tree.github.io
+git clone https://github.com/Anna-bell-svg/Chat-bot-tree-.git
+cd Chat-bot-tree-
 npm install
 cp .env.example .env
 # Mở .env và điền GEMINI_API_KEY (không bao giờ commit file .env)
@@ -63,7 +63,9 @@ Mở trình duyệt tại `http://localhost:3000`.
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ. |
-| `DEV_MODE_PASSCODE` | Khuyến nghị | Mật khẩu xác thực phía máy chủ để mở khóa Dev Mode (nhấn 7 lần logo Nhãn Xanh). Không commit mật khẩu thật lên GitHub. |
+| `DEV_MODE_PASSCODE` | Bắt buộc ở bản chạy thật | Mật khẩu xác thực phía máy chủ để mở khóa Dev Mode (nhấn 7 lần logo Nhãn Xanh). Không commit mật khẩu thật lên GitHub. |
+| `TRUST_PROXY_HOPS` | Không | Số lớp proxy tin cậy để đọc đúng IP (mặc định `1` khi `NODE_ENV=production`). |
+| `AI_RATE_LIMIT_PER_10_MIN` | Không | Giới hạn lượt gọi `/api/analyze` và `/api/chat` mỗi IP trong 10 phút (mặc định `60`). |
 | `PORT` | Không | Mặc định `3000`. |
 | `APP_URL` | Không | Đường dẫn công khai của trang web sau khi triển khai. |
 
@@ -71,7 +73,7 @@ Mở trình duyệt tại `http://localhost:3000`.
 GitHub Pages chỉ phục vụ tệp tĩnh nên **không chạy được** `/api/analyze` và `/api/chat` (chỉ phù hợp nếu dùng mô hình MobileNetV2 offline + 3.000 câu hỏi). Để chạy đầy đủ tính năng:
 
 1. **Render Blueprint (khuyến nghị, dễ nhất từ GitHub):**
-   - Dùng sẵn file `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npx tsx server.ts`).
+   - Dùng sẵn file `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`).
    - Vào Render → **New → Blueprint** → chọn kho GitHub → nhập `GEMINI_API_KEY` → triển khai.
 2. **Docker (VPS, Railway, Hugging Face Spaces...):**
    ```bash
@@ -82,6 +84,7 @@ GitHub Pages chỉ phục vụ tệp tĩnh nên **không chạy được** `/api
 ### Lệnh kiểm tra & tạo tài nguyên
 ```bash
 npm run lint                       # Kiểm tra kiểu TypeScript (tsc --noEmit)
+npm test                           # Chạy kiểm thử tự động các hàm lõi
 npm run build                      # Dựng bản production vào dist/
 node scripts/generate-faq-3000.mjs # Tạo lại public/data/faq_3000.json (3.000 câu song ngữ)
 node scripts/generate-icons.mjs    # Tạo lại bộ biểu tượng PNG PWA (180, 192, 512, maskable)
@@ -128,8 +131,8 @@ No AI-generated images are used as test samples. Farmers see 2 real Wikimedia Co
 
 ### Local Setup
 ```bash
-git clone https://github.com/Anna-bell-svg/Project-chat-bot-tree.github.io.git
-cd Project-chat-bot-tree.github.io
+git clone https://github.com/Anna-bell-svg/Chat-bot-tree-.git
+cd Chat-bot-tree-
 npm install
 cp .env.example .env
 # Add GEMINI_API_KEY in .env (never commit .env)
@@ -140,7 +143,7 @@ Visit `http://localhost:3000`.
 ### Hosting Beyond GitHub Pages
 GitHub Pages only serves static assets and **cannot execute** `/api/analyze` or `/api/chat`. To deploy full-stack reliably:
 
-- **Render Blueprint (recommended):** Connect this repository via `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npx tsx server.ts`), set `GEMINI_API_KEY`, and deploy.
+- **Render Blueprint (recommended):** Connect this repository via `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`), set `GEMINI_API_KEY` and `DEV_MODE_PASSCODE`, and deploy.
 - **Docker (VPS, Railway, Hugging Face Spaces):**
   ```bash
   docker build -t nhan-xanh:0.2 .
@@ -150,6 +153,7 @@ GitHub Pages only serves static assets and **cannot execute** `/api/analyze` or 
 ### Useful Scripts
 ```bash
 npm run lint                       # Type-check with tsc --noEmit
+npm test                           # Run automated core logic tests
 npm run build                      # Build production bundle into dist/
 node scripts/generate-faq-3000.mjs # Regenerate public/data/faq_3000.json
 node scripts/generate-icons.mjs    # Regenerate PWA PNG icon suite

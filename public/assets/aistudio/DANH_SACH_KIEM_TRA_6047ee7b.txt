@@ -1,0 +1,26 @@
+DANH SÁCH KIỂM TRA TRƯỚC KHI NỘP
+=================================
+
+Chung
+[ ] Đã đọc HUONG_DAN_THANH_VIEN.md
+[ ] Trong ảnh không có người, không có tên hoặc thông tin cá nhân
+[ ] Không có ảnh trùng nhau (kể cả ảnh tải từ nhiều trang)
+[ ] Không chỉnh sửa, không lọc màu, không cắt ghép
+
+Từng ảnh trong raw_stem/
+[ ] Tên file đúng dạng Giống_TìnhTrạng_BộPhận_STT.jpg
+[ ] STT là 4 chữ số, không trùng trong cùng một giống
+[ ] Có đúng một dòng trong metadata.csv
+[ ] cay_id đã điền, không có khoảng trắng
+[ ] nguon là thuc_dia hoặc internet
+[ ] Nếu internet: link_nguon bắt đầu bằng http
+[ ] Hai cột xac_nhan đều ghi đúng K hoặc CR, khớp với tên file
+[ ] trang_thai_xac_minh là da_xac_minh (ảnh chưa xác nhận sẽ không được dùng để huấn luyện)
+
+Ảnh không phải lá nhãn
+[ ] Đã đặt vào raw_reject/ (tay, đất, nền, lá cây khác)
+
+Trước khi nộp
+[ ] Chạy "python stem_data.py check" và thấy KẾT QUẢ: ĐẠT
+[ ] Đã đọc và xử lý các cảnh báo
+[ ] Đã nén thành zip và đặt tên đúng

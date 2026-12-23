@@ -1,0 +1,29 @@
+00 - ĐỌC TRƯỚC (BẢN TẠM THỜI)
+==============================
+
+Đây là bộ thu thập ảnh tạm thời để nhóm chụp ảnh lá nhãn và huấn luyện AI.
+
+Bản này CHƯA được giáo viên xác nhận. Những chỗ ghi [CHỜ XÁC NHẬN] có thể thay đổi.
+Khi có thay đổi, nhóm trưởng sẽ phát bản mới và yêu cầu dùng bản đó.
+
+Việc cần làm
+1. Đọc HUONG_DAN_THANH_VIEN.md (khoảng 10 phút).
+2. Đọc LUU_Y_QUYEN_RIENG_TU.txt. Không chụp người và không đưa thông tin cá nhân vào ảnh.
+3. Xem PHIEU_PHAN_CONG.csv để biết giống và số ảnh được giao.
+4. Chụp ảnh, đặt vào raw_stem/ (lá, chồi, toàn cây) hoặc raw_reject/ (ảnh không phải lá nhãn).
+5. Ghi một dòng vào metadata.csv cho mỗi ảnh trong raw_stem/.
+6. Chạy kiểm tra: nhấp đúp KIEM_TRA.bat.
+   Kết quả phải là "KẾT QUẢ: ĐẠT" trước khi nộp.
+7. Dùng DANH_SACH_KIEM_TRA.txt để rà lại lần cuối, rồi nén thư mục thành zip và nộp cho nhóm trưởng.
+
+Các file trong bộ này
+- 00_DOC_TRUOC.txt ............ file này
+- HUONG_DAN_THANH_VIEN.md ..... hướng dẫn chi tiết
+- PHIEU_PHAN_CONG.csv ......... phân công giống và số ảnh (giáo viên điền)
+- metadata.csv ................ bảng thông tin ảnh (chỉ có tiêu đề, bạn điền thêm)
+- stem_data.py ................ công cụ kiểm tra (chỉ cần Python, không cần cài thêm)
+- KIEM_TRA.bat ................ nhấp đúp để chạy kiểm tra (cmd và PowerShell đều chạy được)
+- raw_stem/ ................... ảnh lá nhãn
+- raw_reject/ ................. ảnh không phải lá nhãn
+- DANH_SACH_KIEM_TRA.txt ...... bảng kiểm tra trước khi nộp
+- LUU_Y_QUYEN_RIENG_TU.txt .... quy định về ảnh và quyền riêng tư

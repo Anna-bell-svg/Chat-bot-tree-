@@ -268,13 +268,17 @@ export async function classifyWithLocalModel(
     })
     .sort((a, b) => b.probability - a.probability);
 
-  const primary = ranked[0];
+  const primary = ranked[0] ?? {
+    label: "khong_phai_la_nhan",
+    name: language === "en" ? "Not a longan leaf" : "Không phải lá nhãn",
+    probability: 0,
+  };
   const decision = decideStatus(primary.label, primary.probability, threshold);
   const customAdvice = labels.disease_info?.[primary.label]?.advice;
-  const message =
+  const message: string =
     language === "en"
       ? decision.status === "not_leaf"
-        ? enAdvice.khong_phai_la_nhan
+        ? (enAdvice.khong_phai_la_nhan ?? decision.message)
         : decision.status === "uncertain"
           ? `Confidence is about ${Math.round(primary.probability * 100)}%. Please answer the 4 quick symptom questions below or retake a clearer photo.`
           : enAdvice[primary.label] || decision.message

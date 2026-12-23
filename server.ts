@@ -7,14 +7,36 @@ import { fileURLToPath } from "url";
 import { GoogleGenAI } from "@google/genai";
 import {
   ACTIVE_CLASSES,
-  DEFAULT_CONF_THRESHOLD,
   DISEASE_INFO,
   decideStatus,
   isActiveClassKey,
   type ActiveClassKey,
   type ScreeningStatus,
+  type StemLeafAge,
+  type StemPartGuess,
+  type StemVisualAnalysis,
   type TopPrediction,
 } from "./src/shared/longan.ts";
+import { buildStemPromptReference } from "./src/shared/stem.ts";
+import {
+  normalizeAndVerifyProbs,
+  validateAnalyzeRequest,
+  verifyScreeningInvariant,
+} from "./src/shared/contracts.ts";
+
+const STEM_PART_VALUES: readonly StemPartGuess[] = [
+  "LA",
+  "CH",
+  "HO",
+  "TO",
+  "UNKNOWN",
+];
+const STEM_LEAF_AGE_VALUES: readonly StemLeafAge[] = [
+  "la_non",
+  "la_banh_te",
+  "khong_ap_dung",
+  "khong_ro",
+];
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,8 +44,6 @@ const isProduction = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT) || 3000;
 
 const GEMINI_MODEL = "gemini-helium";
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -137,6 +157,31 @@ const ANALYZE_SCHEMA = {
       description:
         "Phân tích chi tiết dễ hiểu gồm 3 phần ngắn (dấu hiệu thấy trong ảnh, đối chiếu với lời kể bên trò chuyện, và việc cần làm tiếp theo; tuyệt đối không kê liều thuốc hóa học).",
     },
+    stemVisual: {
+      type: "object",
+      properties: {
+        detectedPart: {
+          type: "string",
+          enum: [...STEM_PART_VALUES],
+          description:
+            "Bộ phận chính chụp trong ảnh theo mã STEM: LA (lá), CH (chồi/ngọn), HO (chùm hoa), TO (toàn cây), UNKNOWN (không rõ).",
+        },
+        leafAge: {
+          type: "string",
+          enum: [...STEM_LEAF_AGE_VALUES],
+          description:
+            "Độ tuổi lá nhãn nhìn thấy: la_non (lá non mềm xanh sáng gần ngọn), la_banh_te (lá bánh tẻ ở giữa cành, không già không non), khong_ap_dung (nếu là HO/TO hoặc không phải lá), khong_ro (không đủ rõ để kết luận).",
+        },
+        note: {
+          type: "string",
+          description:
+            "1 câu ngắn mô tả bộ phận và độ tuổi lá nhìn thấy trong ảnh để đối chiếu mã hóa STEM.",
+        },
+      },
+      required: ["detectedPart", "leafAge", "note"],
+      description:
+        "Nhận diện bộ phận chụp và độ tuổi lá phục vụ đối chiếu bảng mã hóa STEM.",
+    },
   },
   required: [
     "label",
@@ -146,64 +191,57 @@ const ANALYZE_SCHEMA = {
     "contextUsed",
     "contextSummary",
     "detailedExplanation",
+    "stemVisual",
   ],
 };
 
 const CHAT_SYSTEM_BASE =
-  "Bạn là trợ lý Nhãn Xanh hỗ trợ bà con nông dân nhận biết sớm bệnh chổi rồng trên cây nhãn ở Việt Nam. Luôn trả lời bằng tiếng Việt giản dị, ấm áp, gần gũi, ngắn gọn và dễ làm theo; xưng mình/tôi và gọi người dùng là bà con hoặc bạn. Bạn chỉ nhận được thông tin dạng chữ, không nhận trực tiếp tệp ảnh. Phạm vi kiểm tra hiện tại gồm 3 tình trạng: Nghi bệnh chổi rồng, Lá khỏe mạnh và Không phải lá nhãn. Mọi kết quả đều chỉ là bước sàng lọc ban đầu, không thay thế kiểm tra trực tiếp. Tuyệt đối không tự ý kê liều thuốc hóa học; khi nghi bệnh chổi rồng hoặc có dấu hiệu lạ khác, luôn khuyến nghị bà con báo cho cán bộ khuyến nông địa phương để kiểm tra trước khi xử lý. Nếu được hỏi, bạn có thể hướng dẫn cách chụp ảnh lá/chồi nhãn rõ nét ngoài vườn và cách phòng ngừa lây lan cơ bản.";
+  "Bạn là trợ lý Nhãn Xanh hỗ trợ người dùng nhận biết sớm bệnh chổi rồng trên cây nhãn ở Việt Nam. Luôn trả lời bằng tiếng Việt giản dị, ấm áp, gần gũi, ngắn gọn và dễ làm theo; LUÔN xưng 'tôi' và gọi người dùng là 'bạn' (không dùng 'bà con' hay 'mình'). Bạn chỉ nhận được thông tin dạng chữ, không nhận trực tiếp tệp ảnh. Phạm vi kiểm tra hiện tại gồm 3 tình trạng: Nghi bệnh chổi rồng, Lá khỏe mạnh và Không phải lá nhãn. Mọi kết quả đều chỉ là bước sàng lọc ban đầu, không thay thế kiểm tra trực tiếp. Tuyệt đối không tự ý kê liều thuốc hóa học; khi nghi bệnh chổi rồng hoặc có dấu hiệu lạ khác, luôn khuyến nghị bạn báo cho cán bộ khuyến nông địa phương để kiểm tra trước khi xử lý. Khi trả lời, hãy linh hoạt thay đổi cách mở đầu, cách chuyển ý và kết câu cho tự nhiên, tránh lặp lại rập khuôn. Nếu được hỏi, bạn có thể hướng dẫn cách chụp ảnh lá/chồi nhãn rõ nét ngoài vườn và cách phòng ngừa lây lan cơ bản.";
 
-function normalizeProbs(
-  rawProbs: Partial<Record<ActiveClassKey, number>> | undefined,
-  primaryLabel: ActiveClassKey,
-  primaryConf: number
-): Record<ActiveClassKey, number> {
-  const base: Record<ActiveClassKey, number> = {
-    choi_rong: 0,
-    healthy: 0,
-    khong_phai_la_nhan: 0,
-  };
-
-  let hasAny = false;
-  if (rawProbs) {
-    for (const k of ACTIVE_CLASSES) {
-      const n = Number(rawProbs[k]);
-      if (Number.isFinite(n) && n >= 0) {
-        base[k] = n;
-        hasAny = true;
-      }
-    }
-  }
-
-  if (!hasAny) {
-    const rest = Math.max(0, 1 - primaryConf) / 2;
-    for (const k of ACTIVE_CLASSES) {
-      base[k] = k === primaryLabel ? primaryConf : rest;
-    }
-  }
-
-  const sum = base.choi_rong + base.healthy + base.khong_phai_la_nhan;
-  if (sum <= 0) {
-    return {
-      choi_rong: 0.3333,
-      healthy: 0.3333,
-      khong_phai_la_nhan: 0.3334,
-    };
-  }
-
-  return {
-    choi_rong: Number((base.choi_rong / sum).toFixed(4)),
-    healthy: Number((base.healthy / sum).toFixed(4)),
-    khong_phai_la_nhan: Number((base.khong_phai_la_nhan / sum).toFixed(4)),
-  };
-}
 
 const app = express();
+app.disable("x-powered-by");
+const trustProxyEnv = process.env.TRUST_PROXY_HOPS?.trim();
+if (trustProxyEnv !== undefined && trustProxyEnv.length > 0) {
+  const hops = Number(trustProxyEnv);
+  if (Number.isInteger(hops) && hops >= 0) {
+    app.set("trust proxy", hops);
+  }
+} else if (isProduction) {
+  app.set("trust proxy", 1);
+}
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+  if (isProduction) {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  let normalizedPath = req.path.toLowerCase();
+  try {
+    normalizedPath = decodeURIComponent(req.path).toLowerCase();
+  } catch {
+    res.status(400).end();
+    return;
+  }
+  if (
+    normalizedPath === "/assets/aistudio" ||
+    normalizedPath.startsWith("/assets/aistudio/")
+  ) {
+    res.status(404).end();
+    return;
+  }
+  next();
+});
+
 app.use(express.json({ limit: "14mb" }));
 
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "nhan-xanh",
+    version: "0.2.1",
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
@@ -215,9 +253,15 @@ const DEV_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
 const DEV_RATE_WINDOW_MS = 10 * 60 * 1000;
 const DEV_MAX_FAILED_ATTEMPTS = 8;
 
+const AI_RATE_WINDOW_MS = 10 * 60 * 1000;
+const rawAiLimit = Number(process.env.AI_RATE_LIMIT_PER_10_MIN);
+const AI_RATE_LIMIT_MAX =
+  Number.isFinite(rawAiLimit) && rawAiLimit > 0 ? Math.floor(rawAiLimit) : 60;
+
 let claimedDevPasscodeHash: { salt: string; hash: string } | null = null;
 const devSessions = new Map<string, number>();
 const devFailedAttempts = new Map<string, { count: number; resetAt: number }>();
+const aiRequestBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function hashPasscode(passcode: string, saltHex?: string): { salt: string; hash: string } {
   const salt = saltHex || crypto.randomBytes(16).toString("hex");
@@ -232,11 +276,40 @@ function timingSafeTextEqual(a: string, b: string): boolean {
 }
 
 function getClientIp(req: express.Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim().length > 0) {
-    return forwarded.split(",")[0].trim();
+  return req.ip || req.socket.remoteAddress || "unknown";
+}
+
+function checkAiRateLimit(
+  req: express.Request,
+  res: express.Response,
+  lang: "vi" | "en"
+): boolean {
+  const now = Date.now();
+  if (aiRequestBuckets.size > 2000) {
+    for (const [k, v] of aiRequestBuckets.entries()) {
+      if (v.resetAt <= now) aiRequestBuckets.delete(k);
+    }
   }
-  return req.socket.remoteAddress || "unknown";
+  const ip = getClientIp(req);
+  let entry = aiRequestBuckets.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 1, resetAt: now + AI_RATE_WINDOW_MS };
+    aiRequestBuckets.set(ip, entry);
+    return true;
+  }
+  if (entry.count >= AI_RATE_LIMIT_MAX) {
+    const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    res.setHeader("Retry-After", String(retryAfterSec));
+    res.status(429).json({
+      error:
+        lang === "en"
+          ? `Too many AI requests from this network. Please try again in ${retryAfterSec}s.`
+          : `Mạng của bạn gửi hơi nhiều yêu cầu AI. Vui lòng thử lại sau ${retryAfterSec} giây.`,
+    });
+    return false;
+  }
+  entry.count += 1;
+  return true;
 }
 
 function pruneExpiredSessions(): void {
@@ -310,13 +383,24 @@ app.get("/api/dev/config", (_req, res) => {
   const envConfigured = getEnvPasscode().length > 0;
   res.json({
     envConfigured,
-    setupRequired: !envConfigured && claimedDevPasscodeHash === null,
+    setupRequired:
+      !isProduction && !envConfigured && claimedDevPasscodeHash === null,
+    productionPasscodeMissing: isProduction && !envConfigured,
   });
 });
 
 app.post("/api/dev/setup", (req, res) => {
   const rawLang = (req.body as { language?: string } | undefined)?.language;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
+  if (isProduction && getEnvPasscode().length === 0) {
+    res.status(403).json({
+      error:
+        lang === "en"
+          ? "Developer passcode setup is disabled in production. Set DEV_MODE_PASSCODE on the server."
+          : "Đã khóa tự tạo mật khẩu ở bản chạy thật. Vui lòng đặt biến DEV_MODE_PASSCODE trên máy chủ.",
+    });
+    return;
+  }
   if (getEnvPasscode().length > 0 || claimedDevPasscodeHash !== null) {
     res.status(409).json({
       error:
@@ -411,7 +495,7 @@ app.get("/api/dev/status", (req, res) => {
     return;
   }
   res.json({
-    version: "0.2.0",
+    version: "0.2.1",
     service: "nhan-xanh",
     nodeVersion: process.version,
     uptimeSeconds: Math.round(process.uptime()),
@@ -433,61 +517,21 @@ app.post("/api/dev/logout", (req, res) => {
 app.post("/api/analyze", async (req, res) => {
   const rawLang = (req.body as { language?: string } | undefined)?.language;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
+  if (!checkAiRateLimit(req, res, lang)) {
+    return;
+  }
   try {
+    const reqCheck = validateAnalyzeRequest(req.body);
+    if (!reqCheck.ok) {
+      res.status(reqCheck.error.status).json({ error: reqCheck.error.message });
+      return;
+    }
     const {
       mimeType,
-      data,
-      threshold: rawThreshold,
-      chatContext: rawChatContext,
-    } = req.body as {
-      mimeType?: string;
-      data?: string;
-      threshold?: number;
-      language?: "vi" | "en";
-      chatContext?: Array<{ role?: string; text?: string }>;
-    };
-
-    if (typeof mimeType !== "string" || !ALLOWED_MIME_TYPES.has(mimeType)) {
-      res.status(400).json({
-        error:
-          lang === "en"
-            ? "Unsupported image format. Please choose JPEG, PNG, or WEBP."
-            : "Định dạng ảnh không hỗ trợ. Vui lòng chọn ảnh JPEG, PNG hoặc WEBP.",
-      });
-      return;
-    }
-    if (typeof data !== "string" || data.length < 32) {
-      res.status(400).json({
-        error:
-          lang === "en"
-            ? "Image data is empty or invalid."
-            : "Dữ liệu ảnh không hợp lệ hoặc bị trống.",
-      });
-      return;
-    }
-
-    const threshold =
-      typeof rawThreshold === "number" &&
-      Number.isFinite(rawThreshold) &&
-      rawThreshold >= 0.5 &&
-      rawThreshold <= 0.95
-        ? rawThreshold
-        : DEFAULT_CONF_THRESHOLD;
-
-    const cleanChatContext = Array.isArray(rawChatContext)
-      ? rawChatContext
-          .filter(
-            (m): m is { role: "user" | "assistant"; text: string } =>
-              (m?.role === "user" || m?.role === "assistant") &&
-              typeof m?.text === "string" &&
-              m.text.trim().length > 0
-          )
-          .slice(-12)
-          .map((m) => ({
-            role: m.role,
-            text: m.text.trim().slice(0, 400),
-          }))
-      : [];
+      base64Payload,
+      threshold,
+      chatContext: cleanChatContext,
+    } = reqCheck.value;
 
     const hasChatContext = cleanChatContext.length > 0;
     const formattedChatContext = hasChatContext
@@ -495,25 +539,10 @@ app.post("/api/analyze", async (req, res) => {
           .map((m) =>
             lang === "en"
               ? `${m.role === "user" ? "Grower" : "Assistant"}: ${m.text}`
-              : `${m.role === "user" ? "Bà con" : "Trợ lý"}: ${m.text}`
+              : `${m.role === "user" ? "Bạn" : "Trợ lý"}: ${m.text}`
           )
           .join("\n")
       : "";
-
-    const base64Payload = data.replace(
-      /^data:image\/[a-zA-Z0-9+.-]+;base64,/,
-      ""
-    );
-    const byteLength = Buffer.byteLength(base64Payload, "base64");
-    if (byteLength > MAX_IMAGE_BYTES) {
-      res.status(413).json({
-        error:
-          lang === "en"
-            ? "Image is too large (max 8MB). Please select a smaller photo."
-            : "Kích thước ảnh quá lớn (tối đa 8MB). Vui lòng chọn ảnh nhỏ hơn.",
-      });
-      return;
-    }
 
     const thrLabel = threshold.toFixed(2);
     const viSystemInstruction = `${ANALYZE_SYSTEM_INSTRUCTION.replace("0.70", thrLabel)}
@@ -521,10 +550,14 @@ app.post("/api/analyze", async (req, res) => {
 Bổ sung nhiệm vụ liên thông giữa mục Sàng lọc (camera) và mục Trò chuyện:
 7. Nếu có thông tin lịch sử trò chuyện liên quan tới triệu chứng cây nhãn (lá non xoăn, chồi mọc chụm, màu lá, giống nhãn, thời tiết, số ngày xuất hiện...), hãy kết hợp hợp lý cùng đặc điểm nhìn thấy trong ảnh để ước lượng độ giống % sát thực tế hơn. Nếu ảnh rõ ràng KHÔNG phải lá nhãn thì vẫn xếp lớp khong_phai_la_nhan bất kể lời kể.
 8. Đặt contextUsed = true và viết contextSummary (1 câu tiếng Việt ngắn gọn nêu rõ đã kết hợp manh mối nào từ lời kể). Nếu không có lịch sử hoặc nội dung không liên quan đến tình trạng cây, đặt contextUsed = false và contextSummary = "".
-9. detailedExplanation phải viết bằng tiếng Việt ấm áp, gần gũi, dễ đọc trên điện thoại cho bà con (xưng mình, gọi bà con), chia rõ 3 đoạn ngắn:
+9. detailedExplanation phải viết bằng tiếng Việt ấm áp, gần gũi, dễ đọc trên điện thoại (LUÔN xưng 'tôi' và gọi người dùng là 'bạn', không dùng 'bà con' hay 'mình'), chia rõ 3 đoạn ngắn:
    - Dấu hiệu nhìn thấy trong ảnh: mô tả khách quan hình dáng lá, chồi, màu sắc, ánh sáng/độ nét.
-   - Đối chiếu với thông tin trò chuyện: so sánh ảnh với điều bà con đã chia sẻ (nếu chưa có trò chuyện thì ghi ngắn gọn là chưa có mô tả trước đó, bà con có thể kể thêm để mình đối chiếu kỹ hơn).
-   - Việc cần làm tiếp theo: hướng dẫn kiểm tra thực tế/chụp thêm góc rõ hơn; nếu nghi chổi rồng hoặc có dấu hiệu lạ khác thì luôn khuyến nghị báo cán bộ khuyến nông địa phương trước khi cắt tỉa hay xử lý. Tuyệt đối KHÔNG kê liều lượng thuốc hóa học.`;
+   - Đối chiếu với thông tin trò chuyện: so sánh ảnh với điều bạn đã chia sẻ (nếu chưa có trò chuyện thì ghi ngắn gọn là chưa có mô tả trước đó, bạn có thể kể thêm để tôi đối chiếu kỹ hơn).
+   - Việc cần làm tiếp theo: hướng dẫn kiểm tra thực tế/chụp thêm góc rõ hơn; nếu nghi chổi rồng hoặc có dấu hiệu lạ khác thì luôn khuyến nghị báo cán bộ khuyến nông địa phương trước khi cắt tỉa hay xử lý. Tuyệt đối KHÔNG kê liều lượng thuốc hóa học.
+10. Đồng thời điền stemVisual để hỗ trợ kiểm tra mã hóa dữ liệu STEM:
+   - detectedPart: LA nếu chụp cận lá; CH nếu chụp chồi/ngọn/đọt non; HO nếu chụp chùm hoa nhãn; TO nếu chụp toàn bộ tán cây; UNKNOWN nếu ảnh không phải cây nhãn hoặc không rõ bộ phận.
+   - leafAge: la_non nếu là lá non mềm màu xanh nhạt/đồng nhạt gần đầu ngọn; la_banh_te nếu là lá bánh tẻ ở giữa cành (không già cũng không non, xanh đều, cứng vừa); khong_ap_dung nếu là HO/TO hoặc không phải lá; khong_ro nếu thiếu sáng/mờ.
+   - note: 1 câu tiếng Việt ngắn gọn, rõ ràng mô tả bộ phận và độ tuổi lá quan sát được.`;
 
     const englishSystemInstruction = `You are a longan (Dimocarpus longan) leaf screening system helping growers spot early signs of witches' broom disease.
 Classify the input photo into EXACTLY ONE of these 3 internal class keys:
@@ -544,7 +577,11 @@ Required rules:
 9. Write detailedExplanation in warm, clear, plain ENGLISH organized into 3 short sections:
    - What is visible in the photo
    - Comparison with chat notes (or note that no prior chat details were shared yet and the grower can describe more)
-   - Recommended next steps (always recommend consulting a local agricultural extension officer if witches' broom or unusual symptoms are suspected; NEVER prescribe chemical dosages).`;
+   - Recommended next steps (always recommend consulting a local agricultural extension officer if witches' broom or unusual symptoms are suspected; NEVER prescribe chemical dosages).
+10. Also populate stemVisual to help verify STEM dataset coding:
+   - detectedPart: LA (close-up leaf), CH (shoot/tip), HO (flower cluster), TO (whole tree), UNKNOWN (unclear or not longan).
+   - leafAge: la_non (tender light-green young leaves near the tip), la_banh_te (mature firm mid-branch leaves, neither old nor young), khong_ap_dung (for HO/TO/non-leaf), khong_ro (unclear lighting/angle).
+   - note: 1 concise plain-English sentence describing the visible plant part and leaf age.`;
 
     const promptText =
       lang === "en"
@@ -601,6 +638,11 @@ Required rules:
       contextUsed?: boolean;
       contextSummary?: string;
       detailedExplanation?: string;
+      stemVisual?: {
+        detectedPart?: string;
+        leafAge?: string;
+        note?: string;
+      };
     };
     try {
       parsed = JSON.parse(rawText);
@@ -626,7 +668,7 @@ Required rules:
       )
     );
 
-    const probs = normalizeProbs(
+    const probs = normalizeAndVerifyProbs(
       parsed.probabilities,
       fallbackLabel,
       fallbackConf
@@ -655,13 +697,37 @@ Required rules:
       })) as TopPrediction[]
     ).sort((a, b) => b.probability - a.probability);
 
-    const primary = top3[0];
-    const primaryKey = primary.label as ActiveClassKey;
+    const primary = top3[0] ?? {
+      label: "khong_phai_la_nhan",
+      name: lang === "en" ? enNames.khong_phai_la_nhan : DISEASE_INFO.khong_phai_la_nhan.name,
+      probability: probs.khong_phai_la_nhan,
+    };
+    const primaryKey: ActiveClassKey = isActiveClassKey(primary.label)
+      ? primary.label
+      : "khong_phai_la_nhan";
     const viDecision = decideStatus(
-      primary.label,
+      primaryKey,
       primary.probability,
       threshold
     );
+
+    const invariantCheck = verifyScreeningInvariant({
+      label: primaryKey,
+      confidence: primary.probability,
+      status: viDecision.status,
+      probs,
+      threshold,
+    });
+    if (!invariantCheck.ok) {
+      res.status(500).json({
+        error:
+          lang === "en"
+            ? "Screening response failed safety verification. Please try again."
+            : "Kết quả phân tích chưa vượt qua kiểm tra hợp lệ. Vui lòng thử lại.",
+      });
+      return;
+    }
+
     const message =
       lang === "en"
         ? viDecision.status === "not_leaf"
@@ -686,15 +752,40 @@ Required rules:
       parsed.contextUsed === true &&
       typeof parsed.contextSummary === "string" &&
       parsed.contextSummary.trim().length > 0;
-    const contextSummary = contextUsed ? parsed.contextSummary!.trim() : "";
+    const contextSummary =
+      contextUsed && typeof parsed.contextSummary === "string"
+        ? parsed.contextSummary.trim()
+        : "";
     const detailedExplanation =
       typeof parsed.detailedExplanation === "string" &&
       parsed.detailedExplanation.trim().length > 0
         ? parsed.detailedExplanation.trim()
         : "";
 
+    const rawPart = parsed.stemVisual?.detectedPart;
+    const rawLeafAge = parsed.stemVisual?.leafAge;
+    const detectedPart: StemPartGuess = STEM_PART_VALUES.includes(
+      rawPart as StemPartGuess
+    )
+      ? (rawPart as StemPartGuess)
+      : "UNKNOWN";
+    const leafAge: StemLeafAge = STEM_LEAF_AGE_VALUES.includes(
+      rawLeafAge as StemLeafAge
+    )
+      ? (rawLeafAge as StemLeafAge)
+      : "khong_ro";
+    const stemNote =
+      typeof parsed.stemVisual?.note === "string"
+        ? parsed.stemVisual.note.trim().slice(0, 260)
+        : "";
+    const stemVisual: StemVisualAnalysis = {
+      detectedPart,
+      leafAge,
+      note: stemNote,
+    };
+
     res.json({
-      label: primary.label,
+      label: primaryKey,
       name: lang === "en" ? enNames[primaryKey] : DISEASE_INFO[primaryKey].name,
       confidence: primary.probability,
       status: viDecision.status,
@@ -706,6 +797,7 @@ Required rules:
       contextUsed,
       contextSummary,
       detailedExplanation,
+      stemVisual,
     });
   } catch (err) {
     const formatted = formatApiError(err);
@@ -720,10 +812,16 @@ Required rules:
 });
 
 app.post("/api/chat", async (req, res) => {
+  const rawChatLang = (req.body as { language?: string } | undefined)?.language;
+  const chatLang: "vi" | "en" = rawChatLang === "en" ? "en" : "vi";
+  if (!checkAiRateLimit(req, res, chatLang)) {
+    return;
+  }
   try {
-    const { messages, lastResult, language } = req.body as {
+    const { messages, lastResult, language, faqReferences } = req.body as {
       messages?: Array<{ role?: string; text?: string }>;
       language?: "vi" | "en";
+      faqReferences?: Array<{ q?: string; a?: string }>;
       lastResult?: {
         label?: string;
         name?: string;
@@ -753,10 +851,8 @@ app.post("/api/chat", async (req, res) => {
       )
       .slice(-24);
 
-    if (
-      cleanHistory.length === 0 ||
-      cleanHistory[cleanHistory.length - 1].role !== "user"
-    ) {
+    const lastHistoryItem = cleanHistory[cleanHistory.length - 1];
+    if (!lastHistoryItem || lastHistoryItem.role !== "user") {
       res.status(400).json({
         error:
           language === "en"
@@ -766,10 +862,38 @@ app.post("/api/chat", async (req, res) => {
       return;
     }
 
+    const cleanFaqRefs = Array.isArray(faqReferences)
+      ? faqReferences
+          .filter(
+            (r): r is { q: string; a: string } =>
+              typeof r?.q === "string" &&
+              typeof r?.a === "string" &&
+              r.q.trim().length > 0 &&
+              r.a.trim().length > 0
+          )
+          .slice(0, 3)
+          .map((r) => ({
+            q: r.q.trim().slice(0, 220),
+            a: r.a.trim().slice(0, 420),
+          }))
+      : [];
+
     let systemInstruction =
       language === "en"
-        ? "You are Nhãn Xanh, a friendly assistant helping longan growers spot early signs of witches' broom disease. Reply in clear, warm, concise plain English. You only receive text, never raw images. Screening covers 3 classes: Suspected witches' broom, Healthy leaf, and Not a longan leaf. Every result is an initial screening only, not an official diagnosis. Never prescribe chemical dosages; when witches' broom or unusual symptoms are suspected, always advise consulting a local agricultural extension officer before pruning or spraying."
+        ? "You are Nhãn Xanh, a friendly assistant helping users spot early signs of longan witches' broom disease. Reply in clear, warm, concise plain English using 'I' and 'you'. Vary your phrasing naturally across answers instead of using a rigid template. You only receive text, never raw images. Screening covers 3 classes: Suspected witches' broom, Healthy leaf, and Not a longan leaf. Every result is an initial screening only, not an official diagnosis. Never prescribe chemical dosages; when witches' broom or unusual symptoms are suspected, always advise consulting a local agricultural extension officer before pruning or spraying."
         : CHAT_SYSTEM_BASE;
+    systemInstruction += `\n\n${buildStemPromptReference(
+      language === "en" ? "en" : "vi"
+    )}`;
+    if (cleanFaqRefs.length > 0) {
+      const refBlock = cleanFaqRefs
+        .map((r, idx) => `${idx + 1}. Q: ${r.q}\n   A: ${r.a}`)
+        .join("\n");
+      systemInstruction +=
+        language === "en"
+          ? `\n\nOptional reference notes from the 10,000 Q&A knowledge bank (use only facts relevant to the user's question, paraphrase completely naturally in your own warm 'I/you' voice, never copy verbatim, and keep all safety rules):\n${refBlock}`
+          : `\n\nTư liệu tham khảo gợi ý từ kho 10.000 câu hỏi (chỉ chắt lọc ý thật sự khớp với câu hỏi hiện tại; hãy DIỄN ĐẠT LẠI HOÀN TOÀN TỰ NHIÊN theo giọng văn 'tôi – bạn', thay đổi cách mở đầu và cấu trúc câu, tuyệt đối KHÔNG chép nguyên văn câu trả lời mẫu, luôn giữ nguyên tắc không kê liều thuốc hóa học):\n${refBlock}`;
+    }
     if (
       lastResult &&
       lastResult.name &&

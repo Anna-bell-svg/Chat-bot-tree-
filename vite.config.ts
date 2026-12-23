@@ -18,7 +18,7 @@ export default defineConfig(() => {
           name: 'Nhãn Xanh — Sàng lọc bệnh lá nhãn',
           short_name: 'Nhãn Xanh',
           description:
-            'Ứng dụng sàng lọc sớm bệnh chổi rồng trên lá nhãn, hỏi đáp song ngữ và tra cứu 3.000 câu hỏi offline.',
+            'Ứng dụng sàng lọc sớm bệnh chổi rồng trên lá nhãn, hỏi đáp song ngữ và tra cứu 10.000 câu hỏi offline.',
           theme_color: '#24613A',
           background_color: '#FBF8F1',
           display: 'standalone',
@@ -48,16 +48,16 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg}'],
-          globIgnores: ['**/data/faq_3000.json'],
+          globIgnores: ['**/data/faq_10000/**'],
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
-              urlPattern: /\/data\/faq_3000\.json$/i,
+              urlPattern: /\/data\/faq_10000\/.*\.json$/i,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'nhan-xanh-faq-bank',
+                cacheName: 'nhan-xanh-faq-bank-v2',
                 expiration: {
-                  maxEntries: 2,
+                  maxEntries: 15,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {

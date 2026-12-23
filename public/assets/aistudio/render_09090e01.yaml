@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: nhan-xanh
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: DEV_MODE_PASSCODE
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AI_RATE_LIMIT_PER_10_MIN
+        value: "60"

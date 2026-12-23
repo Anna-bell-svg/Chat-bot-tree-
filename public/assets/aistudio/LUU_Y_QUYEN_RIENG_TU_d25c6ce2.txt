@@ -1,0 +1,9 @@
+LƯU Ý VỀ ẢNH VÀ QUYỀN RIÊNG TƯ (BẢN TẠM THỜI)
+==============================================
+
+1. Không chụp người. Nếu lỡ có người trong ảnh, xóa ảnh đó, không đưa vào thư mục.
+2. Không chụp nhà riêng, số nhà, biển số xe hoặc giấy tờ.
+3. Chỉ chụp vườn nhãn khi chủ vườn đồng ý. Ghi tên chủ vườn trong ghi chú nếu được yêu cầu.
+4. Ảnh lấy từ internet: ghi đầy đủ link_nguon. Không dùng ảnh có bản quyền rõ ràng nếu không được phép.
+5. Chỉ dùng ảnh cho dự án. Không đăng lên mạng xã hội khi chưa có ý kiến của giáo viên.
+6. Sau khi kết thúc dự án, thực hiện theo hướng dẫn của giáo viên về việc xóa dữ liệu [CHỜ XÁC NHẬN].

@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
-    startCommand: npx tsx server.ts
+    startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
@@ -14,3 +14,9 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      - key: DEV_MODE_PASSCODE
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AI_RATE_LIMIT_PER_10_MIN
+        value: "60"

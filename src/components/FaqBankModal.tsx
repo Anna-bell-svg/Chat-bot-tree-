@@ -12,9 +12,15 @@ import {
 import {
   downloadFaqCsv,
   downloadFaqJson,
-  loadFaqDataset,
+  formatVariedOfflineAnswer,
+  getCachedFaqItems,
+  getLoadedShardCount,
+  loadAllFaqShards,
+  loadFaqIndex,
+  loadFaqShard,
   searchFaqItems,
   type FaqDataset,
+  type FaqIndex,
   type FaqItem,
 } from "@/src/lib/faqBank";
 import type { AppLanguage } from "@/src/lib/storage";
@@ -36,38 +42,83 @@ export function FaqBankModal({
   onClose,
   onSelectQuestion,
 }: FaqBankModalProps) {
-  const [dataset, setDataset] = useState<FaqDataset | null>(null);
+  const [indexMeta, setIndexMeta] = useState<FaqIndex | null>(null);
+  const [itemsVersion, setItemsVersion] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState<{
+    loaded: number;
+    total: number;
+  } | null>(null);
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState("nhan_dien");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const isEn = language === "en";
 
-  const fetchDataset = () => {
+  const ensureIndexAndCategory = (targetCategory: string) => {
     setLoading(true);
     setError(null);
-    void loadFaqDataset()
-      .then((data) => {
-        setDataset(data);
+    void loadFaqIndex()
+      .then(async (idx) => {
+        setIndexMeta(idx);
+        if (targetCategory === "all") {
+          setLoadingProgress({
+            loaded: getLoadedShardCount(),
+            total: idx.categories.length,
+          });
+          await loadAllFaqShards((loaded, total) => {
+            setLoadingProgress({ loaded, total });
+          });
+        } else {
+          setLoadingProgress(null);
+          await loadFaqShard(targetCategory);
+        }
+        setItemsVersion((v) => v + 1);
         setLoading(false);
+        setLoadingProgress(null);
       })
       .catch(() => {
         setError(
           isEn
-            ? "Could not load the 3,000 Q&A bank right now. Please check your connection and try again."
-            : "Chưa tải được ngân hàng 3.000 câu hỏi. Bà con kiểm tra mạng rồi thử lại nhé."
+            ? "Could not load the 10,000 Q&A bank right now. Please check your connection and try again."
+            : "Tôi chưa tải được ngân hàng 10.000 câu hỏi. Bạn kiểm tra mạng rồi thử lại nhé."
         );
         setLoading(false);
+        setLoadingProgress(null);
       });
   };
 
   useEffect(() => {
-    if (open && !dataset && !loading) {
-      fetchDataset();
+    if (open && !indexMeta && !loading) {
+      ensureIndexAndCategory(category);
     }
-  }, [open, dataset, loading]);
+  }, [open, indexMeta, loading, category]);
+
+  useEffect(() => {
+    if (!open || !indexMeta) return;
+    const isAllLoaded = getLoadedShardCount() === indexMeta.categories.length;
+    if (category === "all" && !isAllLoaded) {
+      ensureIndexAndCategory("all");
+      return;
+    }
+    if (category !== "all" && getCachedFaqItems(category).length === 0) {
+      ensureIndexAndCategory(category);
+    }
+  }, [open, indexMeta, category]);
+
+  useEffect(() => {
+    if (!open || !indexMeta) return;
+    if (
+      query.trim().length > 0 &&
+      category === "all" &&
+      getLoadedShardCount() < indexMeta.categories.length &&
+      !loading
+    ) {
+      ensureIndexAndCategory("all");
+    }
+  }, [query, category, open, indexMeta, loading]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -82,10 +133,21 @@ export function FaqBankModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
+  const activeDataset = useMemo<FaqDataset | null>(() => {
+    if (!indexMeta) return null;
+    const items = getCachedFaqItems(category);
+    return {
+      version: indexMeta.version,
+      total: indexMeta.total,
+      categories: indexMeta.categories,
+      items,
+    };
+  }, [indexMeta, category, itemsVersion]);
+
   const matches = useMemo(() => {
-    if (!dataset) return [];
-    return searchFaqItems(dataset, query, category, language);
-  }, [dataset, query, category, language]);
+    if (!activeDataset) return [];
+    return searchFaqItems(activeDataset, query, category, language);
+  }, [activeDataset, query, category, language]);
 
   const visibleItems = useMemo(
     () => matches.slice(0, visibleCount),
@@ -96,23 +158,56 @@ export function FaqBankModal({
 
   const handlePick = (item: FaqItem) => {
     const q = isEn ? item.qEn : item.qVi;
-    const a = isEn ? item.aEn : item.aVi;
-    onSelectQuestion(q, a);
+    const rawA = isEn ? item.aEn : item.aVi;
+    onSelectQuestion(q, formatVariedOfflineAnswer(rawA, language));
     onClose();
+  };
+
+  const handleExport = async (kind: "csv" | "json") => {
+    if (!indexMeta || exporting) return;
+    setExporting(kind);
+    setError(null);
+    try {
+      setLoadingProgress({
+        loaded: getLoadedShardCount(),
+        total: indexMeta.categories.length,
+      });
+      const fullDataset = await loadAllFaqShards((loaded, total) => {
+        setLoadingProgress({ loaded, total });
+      });
+      setItemsVersion((v) => v + 1);
+      if (kind === "csv") {
+        downloadFaqCsv(fullDataset);
+      } else {
+        downloadFaqJson(fullDataset);
+      }
+    } catch {
+      setError(
+        isEn
+          ? "Could not finish loading all 10 topics for export. Please retry."
+          : "Chưa tải đủ 10 chủ đề để xuất tệp. Bạn thử lại nhé."
+      );
+    } finally {
+      setExporting(null);
+      setLoadingProgress(null);
+    }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F241E]/45 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-[#1F241E]/40 p-0 sm:items-stretch"
       role="dialog"
       aria-modal="true"
       aria-label={
-        isEn ? "3,000 Longan Q&A Library" : "Ngân hàng 3.000 câu hỏi về nhãn"
+        isEn ? "10,000 Longan Q&A Library" : "Ngân hàng 10.000 câu hỏi về nhãn"
       }
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="pb-safe flex max-h-[95dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-[#E4DCCB] bg-[#FBF8F1] shadow-2xl sm:max-h-[88dvh] sm:rounded-3xl">
+      <div className="pb-safe flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-[#E3E7E2] bg-[#F5F7F5] shadow-2xl sm:h-full sm:max-h-none sm:max-w-xl sm:rounded-none sm:border-l sm:border-t-0 lg:max-w-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-2.5 border-b border-[#E4DCCB] bg-white px-3.5 py-3 min-[361px]:gap-3 min-[361px]:px-4 min-[361px]:py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-2.5 border-b border-[#E3E7E2] bg-white px-3.5 py-3 min-[361px]:gap-3 min-[361px]:px-4 min-[361px]:py-4 sm:px-5">
           <div className="flex min-w-0 items-start gap-2.5 min-[361px]:gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F1EA] text-[#24613A] min-[361px]:h-11 min-[361px]:w-11 min-[361px]:rounded-2xl">
               <BookOpen className="h-5 w-5" />
@@ -120,13 +215,13 @@ export function FaqBankModal({
             <div className="min-w-0">
               <h2 className="font-serif text-lg font-semibold leading-tight text-[#1F241E] min-[361px]:text-xl sm:text-2xl">
                 {isEn
-                  ? "3,000 Longan Q&A Library"
-                  : "Ngân hàng 3.000 câu hỏi"}
+                  ? "10,000 Longan Q&A Library"
+                  : "Ngân hàng 10.000 câu hỏi"}
               </h2>
               <p className="short-hide mt-0.5 text-xs leading-snug text-[#525B50] min-[361px]:text-sm">
                 {isEn
-                  ? "Instant offline answers — uses zero AI quota."
-                  : "Trả lời tức thì ngay trong khung chat — không tốn lượt AI."}
+                  ? "Split into 10 fast topic files for offline use — zero AI quota."
+                  : "Chia 10 tệp chủ đề tải nhanh trên 4G — không tốn lượt AI."}
               </p>
             </div>
           </div>
@@ -140,7 +235,7 @@ export function FaqBankModal({
           </button>
         </div>
 
-        {/* Search + Export actions */}
+        {/* Search + Topic tabs + Export actions */}
         <div className="space-y-2.5 border-b border-[#E4DCCB] bg-white/80 px-3.5 py-2.5 min-[361px]:space-y-3 min-[361px]:px-4 min-[361px]:py-3 sm:px-6">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7366] min-[361px]:left-3.5 min-[361px]:h-5 min-[361px]:w-5" />
@@ -167,23 +262,10 @@ export function FaqBankModal({
             ) : null}
           </div>
 
-          {dataset ? (
+          {indexMeta ? (
             <>
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <button
-                  type="button"
-                  onClick={() => setCategory("all")}
-                  className={`min-h-[38px] shrink-0 rounded-full border px-3.5 text-sm font-semibold transition ${
-                    category === "all"
-                      ? "border-[#24613A] bg-[#24613A] text-white"
-                      : "border-[#CFC4AE] bg-white text-[#1F241E] hover:bg-[#F3EDE0]"
-                  }`}
-                >
-                  {isEn
-                    ? `All (${dataset.total.toLocaleString("en-US")})`
-                    : `Tất cả (${dataset.total.toLocaleString("vi-VN")})`}
-                </button>
-                {dataset.categories.map((cat) => {
+                {indexMeta.categories.map((cat) => {
                   const active = category === cat.id;
                   return (
                     <button
@@ -200,30 +282,57 @@ export function FaqBankModal({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => setCategory("all")}
+                  className={`min-h-[38px] shrink-0 rounded-full border px-3.5 text-sm font-semibold transition ${
+                    category === "all"
+                      ? "border-[#24613A] bg-[#24613A] text-white"
+                      : "border-[#CFC4AE] bg-white text-[#1F241E] hover:bg-[#F3EDE0]"
+                  }`}
+                >
+                  {isEn
+                    ? `All (${indexMeta.total.toLocaleString("en-US")})`
+                    : `Tất cả (${indexMeta.total.toLocaleString("vi-VN")})`}
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#525B50]">
                 <span className="font-medium tabular-nums">
-                  {isEn
-                    ? `Showing ${visibleItems.length.toLocaleString("en-US")} of ${matches.length.toLocaleString("en-US")} matching questions`
-                    : `Đang hiện ${visibleItems.length.toLocaleString("vi-VN")} / ${matches.length.toLocaleString("vi-VN")} câu hỏi phù hợp`}
+                  {loadingProgress
+                    ? isEn
+                      ? `Loading topics ${loadingProgress.loaded}/${loadingProgress.total}...`
+                      : `Đang tải chủ đề ${loadingProgress.loaded}/${loadingProgress.total}...`
+                    : isEn
+                      ? `Showing ${visibleItems.length.toLocaleString("en-US")} of ${matches.length.toLocaleString("en-US")} matching questions`
+                      : `Đang hiện ${visibleItems.length.toLocaleString("vi-VN")} / ${matches.length.toLocaleString("vi-VN")} câu hỏi phù hợp`}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => downloadFaqCsv(dataset)}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CFC4AE] bg-[#FBF8F1] px-2.5 text-xs font-semibold text-[#1F241E] transition hover:border-[#24613A] hover:bg-[#E7F1EA]"
+                    disabled={exporting !== null}
+                    onClick={() => void handleExport("csv")}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CFC4AE] bg-[#FBF8F1] px-2.5 text-xs font-semibold text-[#1F241E] transition hover:border-[#24613A] hover:bg-[#E7F1EA] disabled:opacity-60"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#24613A]" />
+                    {exporting === "csv" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#24613A]" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5 text-[#24613A]" />
+                    )}
                     <span>{isEn ? "Export CSV" : "Tải CSV (Excel)"}</span>
                   </button>
                   {devModeActive ? (
                     <button
                       type="button"
-                      onClick={() => downloadFaqJson(dataset)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#C6D8CB] bg-[#E7F1EA] px-2.5 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A]"
+                      disabled={exporting !== null}
+                      onClick={() => void handleExport("json")}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#C6D8CB] bg-[#E7F1EA] px-2.5 text-xs font-semibold text-[#1B4B2C] transition hover:border-[#24613A] disabled:opacity-60"
                     >
-                      <FileJson className="h-3.5 w-3.5 text-[#24613A]" />
+                      {exporting === "json" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#24613A]" />
+                      ) : (
+                        <FileJson className="h-3.5 w-3.5 text-[#24613A]" />
+                      )}
                       <span>JSON</span>
                     </button>
                   ) : null}
@@ -239,9 +348,13 @@ export function FaqBankModal({
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-[#525B50]">
               <Loader2 className="h-7 w-7 animate-spin text-[#24613A]" />
               <p className="text-base font-medium">
-                {isEn
-                  ? "Loading 3,000 bilingual questions..."
-                  : "Đang mở ngân hàng 3.000 câu hỏi..."}
+                {loadingProgress
+                  ? isEn
+                    ? `Loading topic ${loadingProgress.loaded}/${loadingProgress.total} of 10,000 Q&A...`
+                    : `Đang tải chủ đề ${loadingProgress.loaded}/${loadingProgress.total} trong kho 10.000 câu...`
+                  : isEn
+                    ? "Loading topic questions..."
+                    : "Đang tải câu hỏi theo chủ đề..."}
               </p>
             </div>
           ) : error ? (
@@ -250,7 +363,7 @@ export function FaqBankModal({
               <p className="text-base">{error}</p>
               <button
                 type="button"
-                onClick={fetchDataset}
+                onClick={() => ensureIndexAndCategory(category)}
                 className="min-h-[44px] rounded-xl bg-[#A63A2B] px-5 text-sm font-semibold text-white"
               >
                 {isEn ? "Try again" : "Thử lại"}
@@ -260,7 +373,7 @@ export function FaqBankModal({
             <div className="py-16 text-center text-base text-[#525B50]">
               {isEn
                 ? "No matching questions found. Try a shorter keyword."
-                : "Chưa thấy câu hỏi khớp từ khóa này. Bà con thử gõ ngắn gọn hơn nhé."}
+                : "Tôi chưa thấy câu hỏi khớp từ khóa này. Bạn thử gõ ngắn gọn hơn nhé."}
             </div>
           ) : (
             <div className="space-y-2.5">

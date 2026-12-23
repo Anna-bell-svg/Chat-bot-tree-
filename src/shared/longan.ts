@@ -38,7 +38,7 @@ export const FOLLOWUP_QUESTIONS: FollowUpQuestion[] = [
   {
     id: "choi_bien_dang",
     prompt: "Đầu chồi hoặc nhánh non có bị ngắn lại, mọc chụm bất thường không?",
-    hint: "Bà con nhìn thêm các chồi ngay cạnh lá vừa chụp.",
+    hint: "Bạn nhìn thêm các chồi ngay cạnh lá vừa chụp.",
   },
   {
     id: "trieu_chung_khac",
@@ -70,7 +70,7 @@ export const DISEASE_INFO: Record<ActiveClassKey, DiseaseEntry> = {
     name: "Nghi bệnh chổi rồng",
     code: "CR",
     advice:
-      "Lá có dấu hiệu nghi bệnh chổi rồng. Bà con nên đánh dấu cây và báo cán bộ khuyến nông xem trực tiếp trước khi cắt tỉa hay phun thuốc.",
+      "Lá có dấu hiệu nghi bệnh chổi rồng. Bạn nên đánh dấu cây và báo cán bộ khuyến nông xem trực tiếp trước khi cắt tỉa hay phun thuốc.",
     symptoms: [
       "Lá non nhỏ, hẹp, nhăn nheo và xoăn lại bất thường.",
       "Các lá và chồi non mọc chụm dày đặc ở đầu cành giống bó chổi.",
@@ -84,7 +84,7 @@ export const DISEASE_INFO: Record<ActiveClassKey, DiseaseEntry> = {
     name: "Lá khỏe mạnh",
     code: "K",
     advice:
-      "Lá nhãn nhìn khỏe mạnh. Bà con tiếp tục chăm sóc bình thường và theo dõi thêm các đợt chồi non mới.",
+      "Lá nhãn nhìn khỏe mạnh. Bạn tiếp tục chăm sóc bình thường và theo dõi thêm các đợt chồi non mới.",
     symptoms: [
       "Phiến lá xanh đều, gân lá nổi rõ, độ mở lá tự nhiên.",
       "Không có hiện tượng xoăn nhỏ tụ chùm hay biến dạng chồi non.",
@@ -97,7 +97,7 @@ export const DISEASE_INFO: Record<ActiveClassKey, DiseaseEntry> = {
     name: "Không phải lá nhãn",
     code: "LOẠI",
     advice:
-      "Ảnh chưa rõ hoặc không phải lá nhãn. Bà con vui lòng chụp lại gần một chiếc lá hoặc chồi nhãn đủ sáng nhé.",
+      "Ảnh chưa rõ hoặc không phải lá nhãn. Bạn vui lòng chụp lại gần một chiếc lá hoặc chồi nhãn đủ sáng nhé.",
     symptoms: [
       "Ảnh đang chụp quả, vật dụng, bàn tay, nền đất hoặc loại cây khác.",
       "Hoặc ảnh chụp hơi xa, bị mờ nhòe nên khó nhìn rõ lá nhãn.",
@@ -175,7 +175,13 @@ const STEM_FILENAME_RE =
 export function parseStemFilename(filename: string): StemFileInfo {
   const base = filename.split(/[/\\]/).pop() || filename;
   const match = STEM_FILENAME_RE.exec(base.trim());
-  if (!match) {
+  if (
+    !match ||
+    match[1] === undefined ||
+    match[2] === undefined ||
+    match[3] === undefined ||
+    match[4] === undefined
+  ) {
     return {
       valid: false,
       warnings: [],
@@ -261,6 +267,15 @@ export interface CrossCheckResult {
   checkedAt: string;
 }
 
+export type StemPartGuess = "LA" | "CH" | "HO" | "TO" | "UNKNOWN";
+export type StemLeafAge = "la_non" | "la_banh_te" | "khong_ap_dung" | "khong_ro";
+
+export interface StemVisualAnalysis {
+  detectedPart: StemPartGuess;
+  leafAge: StemLeafAge;
+  note: string;
+}
+
 export interface ScanResult {
   id: string;
   createdAt: string;
@@ -275,6 +290,12 @@ export interface ScanResult {
   top3: TopPrediction[];
   probs?: Partial<Record<ActiveClassKey, number>>;
   stemInfo?: StemFileInfo;
+  stemVisual?: StemVisualAnalysis;
+  stemLoggedInfo?: {
+    varietyCode: string;
+    varietyName: string;
+    bucketLabel: string;
+  };
   source?: PredictionSource;
   crossCheck?: CrossCheckResult;
   followUpAnswers?: FollowUpAnswers;
@@ -289,6 +310,7 @@ export type ChatUploadStatus =
   | { status: "idle" }
   | { status: "uploading" }
   | { status: "sent" }
+  | { status: "skipped_sample" }
   | { status: "skipped_opt_out" }
   | { status: "error"; message: string };
 
@@ -336,13 +358,13 @@ export function decideStatus(
     return {
       status: "not_leaf",
       message:
-        "Ảnh chưa rõ hoặc không phải lá nhãn. Bà con vui lòng chụp lại gần một chiếc lá nhãn đủ sáng nhé.",
+        "Ảnh chưa rõ hoặc không phải lá nhãn. Bạn vui lòng chụp lại gần một chiếc lá nhãn đủ sáng nhé.",
     };
   }
   if (confidence < threshold) {
     return {
       status: "uncertain",
-      message: `Kết quả mới chắc khoảng ${formatPercent(confidence)}. Bà con trả lời thêm vài câu hỏi nhanh bên dưới để kiểm tra kỹ hơn nhé.`,
+      message: `Kết quả mới chắc khoảng ${formatPercent(confidence)}. Bạn trả lời thêm vài câu hỏi nhanh bên dưới để kiểm tra kỹ hơn nhé.`,
     };
   }
   const advice = isActiveClassKey(label)
@@ -423,7 +445,8 @@ export function evaluateFollowUp(
   const sorted = (ACTIVE_CLASSES.map((k) => [k, posterior[k]]) as Array<
     [ActiveClassKey, number]
   >).sort((a, b) => b[1] - a[1]);
-  const [topLabel, topProbability] = sorted[0];
+  const topEntry = sorted[0] ?? ["khong_phai_la_nhan", posterior.khong_phai_la_nhan];
+  const [topLabel, topProbability] = topEntry;
 
   const answeredCount = Object.values(answers).filter(Boolean).length;
   const hasOtherSymptoms = answers.trieu_chung_khac === "yes";
@@ -437,7 +460,7 @@ export function evaluateFollowUp(
       action: "escalate",
       actionTitle: "Nên nhờ cán bộ khuyến nông kiểm tra trực tiếp",
       actionSummary:
-        "Vì lá có dấu hiệu khác ngoài bệnh chổi rồng (như đốm nâu, phấn trắng hoặc cháy mép lá), bà con nên nhờ người có chuyên môn xem tận vườn.",
+        "Vì lá có dấu hiệu khác ngoài bệnh chổi rồng (như đốm nâu, phấn trắng hoặc cháy mép lá), bạn nên nhờ người có chuyên môn xem tận vườn.",
       answeredCount,
     };
   }
@@ -448,7 +471,7 @@ export function evaluateFollowUp(
       topLabel,
       topProbability,
       action: "request_photo",
-      actionTitle: "Bà con thử chụp lại gần lá nhãn nhé",
+      actionTitle: "Bạn thử chụp lại gần lá nhãn nhé",
       actionSummary:
         "Ảnh chưa nhìn rõ lá hoặc chồi nhãn. Đưa điện thoại lại gần nơi đủ sáng để kiểm tra chính xác hơn.",
       answeredCount,
@@ -463,7 +486,7 @@ export function evaluateFollowUp(
       action: "escalate",
       actionTitle: "Nên báo cán bộ khuyến nông xác nhận nghi bệnh chổi rồng",
       actionSummary:
-        "Có dấu hiệu nghi bệnh chổi rồng nhưng chưa có người có kinh nghiệm xem trực tiếp. Bà con nên đánh dấu cây và kiểm tra kỹ trước khi xử lý.",
+        "Có dấu hiệu nghi bệnh chổi rồng nhưng chưa có người có kinh nghiệm xem trực tiếp. Bạn nên đánh dấu cây và kiểm tra kỹ trước khi xử lý.",
       answeredCount,
     };
   }
@@ -489,7 +512,7 @@ export function evaluateFollowUp(
     topProbability,
     action: "request_photo",
     actionTitle: "Cần chụp thêm ảnh rõ hơn để chắc chắn",
-    actionSummary: `Mức độ chắc chắn sau khi trả lời là ${formatPercent(topProbability)}. Bà con có thể chụp thêm cả mặt trên, mặt dưới lá hoặc chồi non dưới ánh sáng tự nhiên.`,
+    actionSummary: `Mức độ chắc chắn sau khi trả lời là ${formatPercent(topProbability)}. Bạn có thể chụp thêm cả mặt trên, mặt dưới lá hoặc chồi non dưới ánh sáng tự nhiên.`,
     answeredCount,
   };
 }

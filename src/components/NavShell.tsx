@@ -1,28 +1,32 @@
 import { useRef, useState } from "react";
-import { Camera, MessageCircle } from "lucide-react";
-import { PWAInstallButton } from "@/src/components/PWAInstallButton";
+import {
+  BookOpen,
+  FlaskConical,
+  MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { getTranslations } from "@/src/lib/i18n";
 import type { AppLanguage } from "@/src/lib/storage";
 
-export type MainTab = "screening" | "chat";
-
-interface NavShellProps {
-  activeTab: MainTab;
-  hasScanContext: boolean;
-  unreadChatCount?: number;
+interface DesktopSideRailProps {
   language: AppLanguage;
   devModeActive?: boolean;
-  onChangeTab: (tab: MainTab) => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebarCollapse?: () => void;
   onChangeLanguage: (lang: AppLanguage) => void;
+  onOpenFaq: () => void;
+  onOpenDevTools?: () => void;
+  onResetToChat?: () => void;
   onLogoDevTrigger?: () => void;
 }
 
 function LeafBrandMark() {
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#24613A] text-white min-[361px]:h-9 min-[361px]:w-9 sm:h-10 sm:w-10 sm:rounded-xl">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
       <svg
         viewBox="0 0 24 24"
-        className="h-4 w-4 sm:h-5 sm:w-5"
+        className="h-5 w-5"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
@@ -37,24 +41,17 @@ function LeafBrandMark() {
   );
 }
 
-export function TopHeader({
-  activeTab,
-  hasScanContext,
-  unreadChatCount = 0,
-  language,
-  devModeActive = false,
-  onChangeTab,
-  onChangeLanguage,
-  onLogoDevTrigger,
-}: NavShellProps) {
-  const t = getTranslations(language);
+export function useDevTapTrigger(
+  language: AppLanguage,
+  devModeActive: boolean,
+  onLogoDevTrigger?: () => void
+) {
   const tapCountRef = useRef(0);
   const resetTimerRef = useRef<number | null>(null);
   const [tapHint, setTapHint] = useState<string | null>(null);
 
   const handleLogoClick = () => {
     if (!onLogoDevTrigger) return;
-
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
     }
@@ -83,199 +80,167 @@ export function TopHeader({
     }, 3500);
   };
 
+  return { tapHint, handleLogoClick };
+}
+
+/**
+ * Zalo-style slim vertical green icon rail for tablet & desktop (md+).
+ * Unified single-page layout: Chat, 10k Q&A sheet, optional Dev Tools, and VI/EN.
+ */
+export function DesktopSideRail({
+  language,
+  devModeActive = false,
+  sidebarCollapsed = false,
+  onToggleSidebarCollapse,
+  onChangeLanguage,
+  onOpenFaq,
+  onOpenDevTools,
+  onResetToChat,
+  onLogoDevTrigger,
+}: DesktopSideRailProps) {
+  const t = getTranslations(language);
+  const { tapHint, handleLogoClick } = useDevTapTrigger(
+    language,
+    devModeActive,
+    onLogoDevTrigger
+  );
+  const isEn = language === "en";
+
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E4DCCB] bg-[#FBF8F1]">
-      <div className="header-adaptive safe-px mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3">
-        <div className="relative flex min-w-0 items-center gap-1.5 sm:gap-2">
+    <aside
+      aria-label={t.navMainAria}
+      className="hidden h-full w-[72px] shrink-0 flex-col items-center justify-between bg-[#24613A] py-3 text-white md:flex"
+    >
+      <div className="flex flex-col items-center gap-3">
+        {/* Brand emblem (keeps 7-tap Dev Mode trigger) */}
+        <div className="relative flex flex-col items-center">
           <button
             type="button"
             onClick={handleLogoClick}
-            className="flex min-w-0 items-center gap-2 text-left focus:outline-none sm:gap-3"
+            title="Nhãn Xanh"
+            aria-label="Nhãn Xanh"
+            className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
             <LeafBrandMark />
-            <div className="min-w-0">
-              <div className="truncate font-serif text-base font-semibold leading-tight tracking-tight text-[#1F241E] min-[361px]:text-lg sm:text-xl">
-                Nhãn Xanh
-              </div>
-              <div className="short-hide hidden truncate text-xs font-medium text-[#525B50] min-[390px]:block">
-                {t.brandSubtitle}
-              </div>
-            </div>
           </button>
-
           {devModeActive && onLogoDevTrigger ? (
             <button
               type="button"
               onClick={onLogoDevTrigger}
-              aria-label={
-                language === "en"
-                  ? "Open Developer Mode"
-                  : "Mở chế độ nhà phát triển"
-              }
-              className="shrink-0 rounded-md border border-[#24613A]/30 bg-[#E7F1EA] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#1B4B2C] transition hover:bg-[#DCECE1] sm:px-2 sm:text-[11px]"
+              className="mt-1 rounded bg-white/20 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white hover:bg-white/30"
             >
               DEV
             </button>
           ) : null}
-
           {tapHint ? (
             <span
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute left-0 top-full mt-1.5 max-w-[calc(100vw-1.5rem)] truncate whitespace-nowrap rounded-lg bg-[#1F241E] px-2.5 py-1 text-xs font-medium text-white shadow-md"
+              className="pointer-events-none absolute left-full top-1 z-50 ml-2 whitespace-nowrap rounded-lg bg-[#1F241E] px-2.5 py-1 text-xs font-medium text-white shadow-lg"
             >
               {tapHint}
             </span>
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 min-[361px]:gap-2 sm:gap-3">
-          {/* Tablet, Desktop & ultra-short landscape navigation */}
-          <nav
-            aria-label={t.navMainAria}
-            className="nav-desktop-or-short-land items-center gap-0.5 rounded-xl border border-[#E4DCCB] bg-[#F3EDE0] p-0.5 lg:gap-1 lg:p-1"
+        {/* Main navigation icons with clear micro-labels */}
+        <nav className="mt-1 flex w-full flex-col items-center gap-1.5 px-1.5">
+          <button
+            type="button"
+            onClick={() => onResetToChat?.()}
+            aria-current="page"
+            title={t.tabChat}
+            aria-label={t.tabChat}
+            className="flex w-full flex-col items-center justify-center gap-1 rounded-xl bg-[#1B4B2C] px-1 py-2 text-white shadow-inner transition-colors"
           >
-            <button
-              type="button"
-              onClick={() => onChangeTab("screening")}
-              aria-current={activeTab === "screening" ? "page" : undefined}
-              className={`inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition md:min-h-[40px] md:gap-2 md:px-4 md:text-sm lg:min-h-[44px] lg:px-5 lg:text-base ${
-                activeTab === "screening"
-                  ? "bg-[#24613A] text-white"
-                  : "text-[#1F241E] hover:bg-white/70"
-              }`}
-            >
-              <Camera className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4 lg:h-5 lg:w-5" />
-              <span>{t.tabScreening}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeTab("chat")}
-              aria-current={activeTab === "chat" ? "page" : undefined}
-              className={`inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition md:min-h-[40px] md:gap-2 md:px-4 md:text-sm lg:min-h-[44px] lg:px-5 lg:text-base ${
-                activeTab === "chat"
-                  ? "bg-[#24613A] text-white"
-                  : "text-[#1F241E] hover:bg-white/70"
-              }`}
-            >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4 lg:h-5 lg:w-5" />
-              <span>{t.tabChat}</span>
-              {unreadChatCount > 0 && activeTab !== "chat" ? (
-                <span
-                  aria-label={
-                    language === "en"
-                      ? `${unreadChatCount} new analysis in chat`
-                      : `${unreadChatCount} phân tích chi tiết mới`
-                  }
-                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#A63A2B] px-1.5 text-[11px] font-bold leading-none text-white tabular-nums"
-                >
-                  {unreadChatCount > 9 ? "9+" : unreadChatCount}
-                </span>
-              ) : hasScanContext && activeTab !== "chat" ? (
-                <span className="sr-only">
-                  ({language === "en" ? "has photo context" : "có kết quả ảnh"})
-                </span>
-              ) : null}
-            </button>
-          </nav>
+            <MessageCircle className="h-[19px] w-[19px]" />
+            <span className="max-w-full truncate text-[10px] font-semibold leading-none">
+              {isEn ? "Chat" : "Chat"}
+            </span>
+          </button>
 
-          <PWAInstallButton language={language} />
-
-          {/* Compact VI / EN language toggle */}
-          <div
-            role="group"
-            aria-label={t.langSwitchAria}
-            className="inline-flex shrink-0 items-center rounded-xl border border-[#E4DCCB] bg-[#F3EDE0] p-0.5"
+          <button
+            type="button"
+            onClick={onOpenFaq}
+            title={isEn ? "10,000 Q&A Library" : "Kho 10.000 câu hỏi"}
+            aria-label={isEn ? "10,000 Q&A Library" : "Kho 10.000 câu hỏi"}
+            className="flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
           >
+            <BookOpen className="h-[19px] w-[19px]" />
+            <span className="max-w-full truncate text-[10px] font-medium leading-none">
+              {isEn ? "10k Q&A" : "10k câu"}
+            </span>
+          </button>
+
+          {devModeActive && onOpenDevTools ? (
             <button
               type="button"
-              onClick={() => onChangeLanguage("vi")}
-              aria-pressed={language === "vi"}
-              className={`min-h-[34px] rounded-lg px-2 text-xs font-semibold transition min-[361px]:min-h-[36px] min-[361px]:px-2.5 ${
-                language === "vi"
-                  ? "bg-[#24613A] text-white"
-                  : "text-[#525B50] hover:text-[#1F241E]"
-              }`}
+              onClick={onOpenDevTools}
+              title={
+                isEn
+                  ? "Dev tools & local model"
+                  : "Công cụ kiểm thử & mô hình"
+              }
+              aria-label={
+                isEn
+                  ? "Dev tools & local model"
+                  : "Công cụ kiểm thử & mô hình"
+              }
+              className="flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
             >
-              VI
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeLanguage("en")}
-              aria-pressed={language === "en"}
-              className={`min-h-[34px] rounded-lg px-2 text-xs font-semibold transition min-[361px]:min-h-[36px] min-[361px]:px-2.5 ${
-                language === "en"
-                  ? "bg-[#24613A] text-white"
-                  : "text-[#525B50] hover:text-[#1F241E]"
-              }`}
-            >
-              EN
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-export function MobileBottomNav({
-  activeTab,
-  language,
-  unreadChatCount = 0,
-  onChangeTab,
-}: Pick<
-  NavShellProps,
-  "activeTab" | "language" | "unreadChatCount" | "onChangeTab"
->) {
-  const t = getTranslations(language);
-
-  return (
-    <nav
-      aria-label={t.navMobileAria}
-      className="nav-mobile-only pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#E4DCCB] bg-white"
-    >
-      <div className="mobile-nav-inner safe-px mx-auto grid max-w-lg grid-cols-2 gap-1.5 min-[361px]:gap-2">
-        <button
-          type="button"
-          onClick={() => onChangeTab("screening")}
-          aria-current={activeTab === "screening" ? "page" : undefined}
-          className={`mobile-nav-btn min-w-0 rounded-xl px-2 text-xs font-semibold transition min-[361px]:text-sm ${
-            activeTab === "screening"
-              ? "bg-[#E7F1EA] text-[#24613A]"
-              : "text-[#525B50] active:bg-[#F3EDE0]"
-          }`}
-        >
-          <Camera className="h-4 w-4 shrink-0 min-[361px]:h-5 min-[361px]:w-5" />
-          <span className="truncate whitespace-nowrap">{t.tabScreening}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTab("chat")}
-          aria-current={activeTab === "chat" ? "page" : undefined}
-          className={`mobile-nav-btn relative min-w-0 rounded-xl px-2 text-xs font-semibold transition min-[361px]:text-sm ${
-            activeTab === "chat"
-              ? "bg-[#E7F1EA] text-[#24613A]"
-              : "text-[#525B50] active:bg-[#F3EDE0]"
-          }`}
-        >
-          <span className="relative inline-flex items-center justify-center">
-            <MessageCircle className="h-4 w-4 shrink-0 min-[361px]:h-5 min-[361px]:w-5" />
-            {unreadChatCount > 0 && activeTab !== "chat" ? (
-              <span
-                aria-label={
-                  language === "en"
-                    ? `${unreadChatCount} new analysis in chat`
-                    : `${unreadChatCount} phân tích chi tiết mới`
-                }
-                className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#A63A2B] px-1 text-[10px] font-bold leading-none text-white tabular-nums"
-              >
-                {unreadChatCount > 9 ? "9+" : unreadChatCount}
+              <FlaskConical className="h-[19px] w-[19px]" />
+              <span className="max-w-full truncate text-[10px] font-medium leading-none">
+                DEV
               </span>
-            ) : null}
-          </span>
-          <span className="truncate whitespace-nowrap">{t.tabChat}</span>
+            </button>
+          ) : null}
+        </nav>
+      </div>
+
+      {/* Bottom utility controls: sidebar collapse toggle + language toggle */}
+      <div className="flex flex-col items-center gap-2">
+        {onToggleSidebarCollapse ? (
+          <button
+            type="button"
+            onClick={onToggleSidebarCollapse}
+            title={
+              sidebarCollapsed
+                ? isEn
+                  ? "Expand sidebar"
+                  : "Mở rộng thanh bên"
+                : isEn
+                  ? "Collapse sidebar"
+                  : "Thu gọn thanh bên"
+            }
+            aria-label={
+              sidebarCollapsed
+                ? isEn
+                  ? "Expand sidebar"
+                  : "Mở rộng thanh bên"
+                : isEn
+                  ? "Collapse sidebar"
+                  : "Thu gọn thanh bên"
+            }
+            aria-expanded={!sidebarCollapsed}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/15 hover:text-white"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-5 w-5" />
+            ) : (
+              <PanelLeftClose className="h-5 w-5" />
+            )}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onChangeLanguage(language === "vi" ? "en" : "vi")}
+          title={t.langSwitchAria}
+          aria-label={t.langSwitchAria}
+          className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-xs font-bold text-white transition hover:bg-white/25"
+        >
+          {language === "vi" ? "VI" : "EN"}
         </button>
       </div>
-    </nav>
+    </aside>
   );
 }

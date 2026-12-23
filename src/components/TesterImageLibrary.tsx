@@ -22,7 +22,7 @@ import {
   type TesterImageSplit,
 } from "@/src/lib/testerLibraryDb";
 import { ACTIVE_CLASSES, type ActiveClassKey } from "@/src/shared/longan";
-import type { FarmerSample } from "./ScreeningView";
+import type { FarmerSample } from "@/src/lib/farmerSamples";
 
 type LibraryFilter = "all" | ActiveClassKey | "split_ref" | "split_test";
 
@@ -126,6 +126,7 @@ export function TesterImageLibrary({
 
     for (let idx = 0; idx < selected.length; idx += 1) {
       const file = selected[idx];
+      if (!file) continue;
       try {
         const record = await buildTesterImageRecord(
           file,
@@ -379,7 +380,7 @@ export function TesterImageLibrary({
         <p className="text-xs leading-relaxed text-[#525B50]">
           {isEn
             ? "Stored offline in this browser (IndexedDB). Photos are resized up to 800 px and are not uploaded to Firestore when screened."
-            : "Ảnh được lưu offline ngay trong trình duyệt (IndexedDB), tự nén tối đa 800 px và sẽ không đẩy lên kho dữ liệu chung của bà con khi bấm Thử ngay."}
+            : "Ảnh được lưu offline ngay trong trình duyệt (IndexedDB), tự nén tối đa 800 px và sẽ không đẩy lên kho dữ liệu chung của người dùng khi bấm Thử ngay."}
         </p>
 
         {uploadNotice ? (

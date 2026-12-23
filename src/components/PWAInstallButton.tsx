@@ -118,8 +118,8 @@ export function PWAInstallButton({ language }: PWAInstallButtonProps) {
 
               <p className="mt-3 text-xs leading-relaxed text-[#525B50]">
                 {isEn
-                  ? "Once installed, you can open Nhãn Xanh like an app and browse the 3,000 Q&A library even offline."
-                  : "Sau khi thêm, bà con mở Nhãn Xanh như ứng dụng và xem 3.000 câu hỏi ngay cả lúc mất mạng."}
+                  ? "Once installed, you can open Nhãn Xanh like an app and browse cached topics from the 10,000 Q&A library even offline."
+                  : "Sau khi thêm, bạn mở Nhãn Xanh như ứng dụng và xem các chủ đề đã lưu trong kho 10.000 câu hỏi ngay cả lúc mất mạng."}
               </p>
 
               <button
