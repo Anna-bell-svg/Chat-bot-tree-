@@ -8,7 +8,7 @@ Tệp này cung cấp ngữ cảnh và ràng buộc bắt buộc để AI coding
 
 ## 1. Tổng quan dự án
 - **Sản phẩm:** **Nhãn Xanh (`v0.3.0` · Thử nghiệm)** — ứng dụng web PWA mã nguồn mở (**MIT**), song ngữ **Việt – Anh (`VI | EN`)**, không cần đăng nhập.
-- **Mục đích:** Hỗ trợ bạn sàng lọc sớm bệnh chổi rồng trên cây nhãn (*Dimocarpus longan*) qua ảnh lá/chồi kết hợp trò chuyện và **kho 1.000.000 tổ hợp offline** (kèm **10.000 câu hỏi gốc**).
+- **Mục tiêu dự án:** Hỗ trợ **xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan* — giai đoạn thử nghiệm hiện ưu tiên **bệnh chổi rồng** để làm nền móng) và cung cấp **thông tin tham khảo** (qua ảnh lá/chồi, trò chuyện và **kho 1.000.000 tổ hợp offline** kèm **10.000 câu hỏi gốc**) cho bạn và các bên quan tâm ngoài dự án.
 - **Stack chính:** React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + `vite-plugin-pwa` (Workbox) ở frontend; Express (`server.ts`, cổng `3000`, chạy dev qua `tsx server.ts`) ở backend; Firebase Firestore (`screening_submissions`, chỉ-ghi); tùy chọn TensorFlow.js (`@tensorflow/tfjs`) nạp MobileNetV2 cục bộ.
 
 ---
@@ -57,7 +57,7 @@ npm run verify                     # Kiểm định toàn diện: strict tsc + e
 npm run lint                       # Kiểm tra kiểu TypeScript nghiêm ngặt (strict + noUncheckedIndexedAccess)
 npm test                           # Kiểm thử đơn vị, hợp đồng requires/ensures và 300 ca bất biến
 npm run build                      # Dựng bản production vào dist/
-node scripts/generate-faq-3000.mjs # Chỉ chạy khi cập nhật ngân hàng 3.000 FAQ
+node scripts/generate-faq-10000.mjs # Chỉ chạy khi cập nhật 10.000 câu hỏi gốc song ngữ
 node scripts/generate-icons.mjs    # Chỉ chạy khi cập nhật biểu tượng PWA
 ```
 

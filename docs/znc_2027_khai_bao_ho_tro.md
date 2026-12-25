@@ -32,8 +32,11 @@
 ### 2.2. Công cụ AI hỗ trợ quá trình phát triển
 | Công cụ | Mức độ & mục đích sử dụng |
 | --- | --- |
-| **Google AI Studio Build** | Hỗ trợ sinh/tinh chỉnh mã nguồn khung giao diện web, tách chế độ Dev Mode, thiết kế thích ứng màn hình gập, kiểm tra lỗi biên dịch TypeScript và tổng hợp tài liệu dự án theo chỉ dẫn và duyệt kế hoạch của đội |
-| **Tạo bộ câu hỏi FAQ ban đầu** | Kho `public/data/faq_3000.json` (3.000 câu song ngữ) được tạo bằng script mã nguồn mở nội bộ `scripts/generate-faq-3000.mjs` dựa trên các nhóm kiến thức phổ thông & hướng dẫn an toàn khuyến nông; **đội rà soát nội dung để bảo đảm không kê liều thuốc hóa học** |
+| **Google AI Studio** | Hỗ trợ xây dựng và chỉnh sửa giao diện web, đại tu bố cục một trang kiểu Zalo, tách Dev Mode, đồng bộ song ngữ Việt – Anh, xây bộ câu hỏi tổ hợp offline, kiểm tra biên dịch TypeScript và rà soát tài liệu theo kế hoạch đội duyệt |
+| **Claude** | Hỗ trợ rà soát kiến trúc mã nguồn, kiểm tra logic an toàn, phản biện các trường hợp biên/câu hỏi khó và biên tập lại tài liệu dự án mạch lạc hơn |
+| **ChatGPT** | Hỗ trợ gợi ý kịch bản kiểm thử thực tế, hoàn thiện diễn đạt song ngữ Việt – Anh (`tôi – bạn`, chuẩn hóa `khuyến nghị / khuyến nông`) và phác thảo cấu trúc thuyết minh hồ sơ |
+| **GitHub Copilot** | Hỗ trợ gợi ý hoàn thiện mã, chỉnh sửa lặp lại nhanh và bổ sung kiểm thử trong quá trình làm việc trên trình soạn thảo mã |
+| **Kho câu hỏi lai (offline)** | **10.000 câu hỏi gốc** (`public/data/faq_10000/` tạo từ `scripts/generate-faq-10000.mjs`) kết hợp ma trận tất định **1.000.000 tổ hợp** (`src/shared/millionQa.ts`); **đội rà soát nội dung để bảo đảm không kê liều thuốc hóa học** |
 
 ---
 

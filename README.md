@@ -1,52 +1,61 @@
 # Nhãn Xanh — Phiên bản 0.3 (v0.3.0 · Thử nghiệm)
 
-Ứng dụng web mã nguồn mở (giấy phép **MIT**) hỗ trợ bạn sàng lọc sớm bệnh **chổi rồng** trên cây nhãn (*Dimocarpus longan*), trò chuyện song ngữ **Việt – Anh** và tra cứu **kho 1.000.000 tổ hợp câu hỏi offline** (kèm **10.000 câu hỏi gốc**).
+Ứng dụng web mã nguồn mở (giấy phép **MIT**) với mục tiêu **hỗ trợ xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan*), đồng thời **cung cấp thông tin tham khảo** song ngữ **Việt – Anh (`VI | EN`)** cho bạn và các bên quan tâm ngoài dự án (người trồng nhãn, học sinh/nhóm STEM, cán bộ khuyến nông và đơn vị nghiên cứu).
 
-> **Lưu ý an toàn:** Mọi kết quả phân tích chỉ mang tính **sàng lọc ban đầu**, không thay thế chẩn đoán chính thức. Ứng dụng không tự kê liều thuốc hóa học; khi nghi bệnh chổi rồng hoặc có dấu hiệu bất thường, vui lòng liên hệ cán bộ **khuyến nông** địa phương để kiểm tra trực tiếp trước khi xử lý.
+> **Trạng thái & phạm vi hiện tại (Thử nghiệm):** Toàn bộ các phiên bản từ `v0.1.0` đến `v0.3.0` đều đang ở giai đoạn **Thử nghiệm**. Ở giai đoạn này, mô hình phân loại tập trung trước tiên vào **bệnh chổi rồng** (`choi_rong`, `healthy`, `khong_phai_la_nhan`) để kiểm chứng quy trình trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.
+>
+> **Lưu ý an toàn:** Mọi kết quả và nội dung hỏi đáp đều là **thông tin tham khảo / sàng lọc ban đầu**, không thay thế chẩn đoán chính thức. Ứng dụng không tự kê liều thuốc hóa học; khi nghi bệnh hoặc thấy dấu hiệu bất thường, bạn vui lòng liên hệ cán bộ **khuyến nông** địa phương để kiểm tra trực tiếp trước khi xử lý.
 
 ### Mục lục nhanh / Quick Navigation
-1. [Giới thiệu dành cho bà con & người xem (Tiếng Việt)](#1-giới-thiệu-dành-cho-bà-con--người-xem-tiếng-việt)
-2. [Hướng dẫn dành cho nhà phát triển (Tiếng Việt)](#2-hướng-dẫn-dành-cho-nhà-phát-triển-tiếng-việt)
-3. [Overview for Users & Growers (English)](#3-overview-for-users--growers-english)
+1. [Mục tiêu & Giới thiệu cho người dùng (Tiếng Việt)](#1-mục-tiêu--giới-thiệu-cho-người-dùng-tiếng-việt)
+2. [Hướng dẫn cho nhà phát triển (Tiếng Việt)](#2-hướng-dẫn-cho-nhà-phát-triển-tiếng-việt)
+3. [Project Goal & User Overview (English)](#3-project-goal--user-overview-english)
 4. [Developer Guide (English)](#4-developer-guide-english)
 
 ---
 
-## 1. Giới thiệu dành cho bà con & người xem (Tiếng Việt)
+## 1. Mục tiêu & Giới thiệu cho người dùng (Tiếng Việt)
 
-**Nhãn Xanh** được thiết kế gọn nhẹ, chữ to dễ đọc, bấm vừa ngón tay cái để bà con trồng nhãn, học sinh làm dự án STEM và người yêu cây ăn trái có thể dùng ngay trên điện thoại hoặc máy tính bảng — **không cần đăng nhập**.
+### Mục tiêu dự án
+- **Trọng tâm của dự án:** Xây dựng công cụ hỗ trợ **xác định sớm một số bệnh trên cây nhãn** qua hình ảnh lá/chồi kết hợp mô tả triệu chứng thực tế.
+- **Giá trị cho các bên ngoài dự án:** Tổng hợp và cung cấp **thông tin tham khảo** rõ ràng, dễ hiểu (dấu hiệu cần đối chiếu, cách chụp ảnh đạt chuẩn, bước kiểm tra ban đầu an toàn và kho hỏi đáp offline) để bạn, học sinh STEM, cộng tác viên khuyến nông và các nhóm nghiên cứu có thể dùng ngay làm tư liệu tham chiếu ban đầu.
 
-### Bà con có thể làm gì với Nhãn Xanh?
-- **Chụp lá nhãn kết hợp ngữ cảnh trò chuyện (mục Sàng lọc ↔ Trò chuyện):** Khi bà con chụp/chọn ảnh ở Sàng lọc, hệ thống giữ nguyên màn hình Sàng lọc, tự kết hợp tới **12 tin nhắn gần nhất** bên Trò chuyện để điều chỉnh độ giống (%) theo 3 nhóm (**Nghi bệnh chổi rồng**, **Lá khỏe mạnh**, **Không phải lá nhãn**), gắn số tin chưa đọc trên nút Trò chuyện và gửi sẵn bản phân tích chi tiết 3 phần (*dấu hiệu trên ảnh, đối chiếu lời kể, việc cần làm tiếp*) sang Trò chuyện. Khi độ tin cậy thấp hơn ngưỡng, 4 câu hỏi triệu chứng giúp gợi ý bước tiếp theo an toàn.
-- **Hỏi đáp gần gũi (mục Trò chuyện):** Thanh nhập gọn kiểu Zalo tích hợp sẵn nút **gửi ảnh lá nhãn**, nút **micro nói giọng nói (Việt / Anh)** và gợi ý câu hỏi nhanh. Trợ lý nhớ tới **24 tin nhắn gần nhất** và tự lưu lịch sử trò chuyện ngay trên máy.
-- **Thích ứng màn hình gập & đa trình duyệt:** Giao diện tự điều chỉnh cho màn hình phụ hẹp kiểu Samsung Fold 1 (280–320 px), màn hình trong mở rộng (2 cột), màn hình ngang thấp, và các nhân Chromium/Gecko/WebKit.
-- **Chế độ nhà phát triển (Dev Mode) dành cho tester:** Màn hình bà con chỉ hiện 2 ảnh mẫu nhỏ đơn giản. Nhấn **7 lần vào logo Nhãn Xanh** và nhập mật khẩu xác thực phía máy chủ để mở **Bàn kiểm thử & thư viện tester**:
-  - **Thư viện ảnh tester offline (IndexedDB):** nạp hàng loạt nhiều ảnh cùng lúc, tự gợi ý nhãn theo quy chuẩn tên tệp STEM (`Giống_TìnhTrạng_BộPhận_STT.jpg`), đổi nhãn/nhóm `Mẫu / Thử`, lọc nhanh, xóa và bấm **Thử ngay** mà không đẩy ảnh thử lên dữ liệu chung.
-  - **Bộ mô phỏng 15 + 3 ảnh:** 15 ảnh mẫu (5 ảnh/lớp) và 3 ảnh thử tách biệt có sẵn kết quả mô phỏng thật cùng nút chạy lại trực tiếp.
-  - **Công cụ kỹ thuật:** chỉnh ngưỡng tin cậy, nạp mô hình **MobileNetV2 (TF.js)** cục bộ, xem xác suất 3 lớp và xuất JSON trong ngân hàng 3.000 câu hỏi.
-- **Tra cứu 3.000 câu hỏi (0đ · dùng được khi mất mạng):** Gồm 10 chủ đề sát thực tế (nhận diện triệu chứng, nguyên nhân & lây lan, xử lý ban đầu, phòng ngừa, chăm sóc theo giai đoạn, thời tiết mùa vụ, chụp ảnh & đọc kết quả, an toàn khuyến nông, cách dùng ứng dụng và giống nhãn). Mở thẳng bằng đường dẫn `/?tab=chat&faq=1`, tìm không dấu, bấm xem trả lời tức thì và tải về dạng **CSV (mở đẹp trên Excel)** hoặc **JSON**.
-- **Cài thẳng ra màn hình điện thoại (PWA):** Bấm **Cài app** trên thanh đầu trang (Android/Chrome cài một chạm; iPhone/iPad Safari có hướng dẫn rõ ràng). Khi ra vườn mất sóng 4G, bà con vẫn xem được lịch sử chat và toàn bộ 3.000 câu hỏi đã lưu.
-- **Tôn trọng quyền riêng tư:** Ứng dụng không hỏi tên, số điện thoại hay vị trí GPS. Công tắc **đóng góp ảnh ẩn danh** luôn hiện rõ để bà con tự bật/tắt; các ảnh mẫu và ảnh tester luôn được tự động bỏ qua.
+### Bạn có thể làm gì với Nhãn Xanh `v0.3.0`?
+- **Giao diện một trang gọn gàng kiểu Zalo (3 cột thu gọn linh hoạt):** Toàn bộ việc trò chuyện và gửi ảnh nằm trên một màn hình duy nhất: thanh biểu tượng bên trái có nhãn ngắn (`Chat`, `1M câu`, `DEV`), cột lịch sử cuộc trò chuyện có thể thu gọn/mở rộng mượt mà, và khung nhập tin nhắn tinh gọn với nút **Camera**, **Ảnh từ tệp** và **Micro**.
+- **Chụp hoặc chọn ảnh lá nhãn ngay trong cuộc trò chuyện:** Hệ thống tự kết hợp ngữ cảnh lời kể gần nhất (tối đa **12 tin nhắn**) để sàng lọc theo 3 nhóm hiện tại (**Nghi bệnh chổi rồng**, **Lá khỏe mạnh**, **Không phải lá nhãn**) và trả về bản giải thích 3 phần rõ ràng. Khi độ tin cậy thấp hơn ngưỡng, **4 câu hỏi xác nhận triệu chứng** giúp thu hẹp nghi ngờ an toàn.
+- **Kho 1.000.000 tổ hợp offline + 10.000 câu hỏi gốc:** Chạy tức thì ngay trên trình duyệt mà không tốn dung lượng lớn:
+  - Tab **1.000.000 tổ hợp**: Lọc theo 6 chiều (`Chủ đề × Giống/vườn × Bộ phận × Tình trạng khó × Thời tiết/mùa × Góc hỏi`), nút **Câu khó ngẫu nhiên**, và bộ suy luận trực tiếp cho các câu hỏi khó, giả định, so sánh hoặc tình huống cần rào chắn an toàn thuốc.
+  - Tab **10.000 câu gốc**: Giữ nguyên 10 tệp chủ đề song ngữ (`public/data/faq_10000/`), tìm không dấu, gửi nhanh vào chat và xuất **CSV (Excel UTF-8)** hoặc **JSON** (trong Dev Mode).
+- **Tự động chọn ngôn ngữ theo thiết bị:** Khi mở lần đầu, ứng dụng tự chọn **Tiếng Việt** nếu máy đặt `vi*`, **English** nếu máy đặt `en*`, và mặc định **English** với các ngôn ngữ chưa hỗ trợ. Bạn vẫn có thể tự đổi thủ công bằng nút `VI | EN` bất cứ lúc nào.
+- **Minh bạch về quyền riêng tư (`Đóng góp mẫu ẩn danh` + nút `!`):** Không cần đăng nhập; không hỏi tên, số điện thoại hay GPS. Công tắc **Đóng góp mẫu ẩn danh** luôn đi kèm nút **`!`** giải thích rõ phần dữ liệu ẩn danh chỉ-ghi trên đám mây so với kho lưu cục bộ trên máy bạn.
+- **Cài đặt như ứng dụng điện thoại (PWA):** Hỗ trợ Android/Chrome cài một chạm và hướng dẫn cho iPhone/iPad Safari; khi mất mạng, bạn vẫn xem được lịch sử chat và dùng kho **1.000.000 tổ hợp offline**.
+- **Trung tâm Dev Mode (dành riêng cho kiểm thử & huấn luyện):** Nhấn **7 lần vào logo Nhãn Xanh** và xác thực mật khẩu phía máy chủ để mở **Huấn luyện, STEM & Mô hình** (5 tab hợp nhất): tự động lưu ảnh thật từ chat vào **IndexedDB** cục bộ (chống trùng SHA-256), nạp bộ ảnh hàng loạt (ZIP/thư mục/nhiều ảnh), theo dõi 6 giống nhãn ẩn danh (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), huấn luyện CNN cục bộ (TF.js), ma trận nhầm lẫn, bộ mô phỏng 15+3 ảnh và chỉnh ngưỡng tin cậy.
 
 ### Nguồn ảnh mẫu thật & Hồ sơ dự thi
-Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình bà con chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh chổi rồng là ảnh minh họa tạm từ loài cây khác; cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức). Xem bảng ghi công đầy đủ tại [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md).
+Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình chính chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh `choi_rong` là ảnh minh họa tạm từ loài cây khác, cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức).
 
+- **Trang web giới thiệu độc lập cho Vòng Loại (GitHub Pages):** [docs/index.html](docs/index.html) — bật tại **Settings → Pages → Deploy from a branch (`main` / `/docs`)**, kèm demo hỏi đáp offline và công bố minh bạch 4 công cụ AI (**Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot**).
 - **Hồ sơ dự án Vòng Loại (Zenius National Championship 2026–2027 · Bảng A · THPT):** [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - **Bản khai báo hỗ trợ AI & bản quyền dữ liệu:** [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
 ---
 
-## 2. Hướng dẫn dành cho nhà phát triển (Tiếng Việt)
+## 2. Hướng dẫn cho nhà phát triển (Tiếng Việt)
 
 ### Kiến trúc tổng quan
-- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS v4, `vite-plugin-pwa` (Workbox lưu đệm vỏ ứng dụng, phông chữ và `public/data/faq_3000.json` theo chiến lược `StaleWhileRevalidate`).
-- **Backend:** Express (`server.ts`, cổng `3000`) cung cấp các cổng API phía máy chủ để giữ bí mật `GEMINI_API_KEY`:
-  - `GET /api/health` — Kiểm tra trạng thái máy chủ cho Render / Railway / Docker / uptime monitor.
-  - `POST /api/analyze` — Phân tích ảnh lá nhãn song ngữ (`language: "vi" | "en"`), trả JSON có cấu trúc gồm 3 lớp, xác suất, độ tin cậy và 2–4 nhận xét quan sát.
-  - `POST /api/chat` — Trò chuyện SSE stream song ngữ, giữ 24 tin nhắn gần nhất kèm ngữ cảnh kết quả quét gần nhất (chỉ văn bản, không gửi lại tệp ảnh).
+- **Frontend:** React 19, Vite 8, TypeScript, Tailwind CSS v4, `vite-plugin-pwa` (Workbox lưu đệm vỏ ứng dụng, phông chữ và `public/data/faq_10000/`).
+- **Kho tri thức lai (Hybrid Q&A Engine):**
+  - `src/shared/millionQa.ts` — Ma trận tất định **1.000.000 tổ hợp song ngữ** (`10^6`, siêu nhẹ `< 20 KB` JS) kèm bộ suy luận đa yếu tố `synthesizeHardQuestionAnswer` (tự động xử lý câu hỏi giả định, so sánh, cảnh báo liều thuốc và từ chối trung thực khi ngoài phạm vi).
+  - `public/data/faq_10000/` — **10.000 câu hỏi gốc** chia 10 tệp JSON theo chủ đề để tải nhanh và tra cứu offline.
+- **Backend:** Express (`server.ts`, cổng `3000`) giữ bí mật `GEMINI_API_KEY` và `DEV_MODE_PASSCODE`:
+  - `GET /api/health` — Kiểm tra trạng thái máy chủ (`version: "0.3.0"`, `stage: "Thử nghiệm"`).
+  - `POST /api/analyze` — Phân tích ảnh lá/chồi nhãn song ngữ (`language: "vi" | "en"`), nhận tối đa **12 tin nhắn** ngữ cảnh chat, trả JSON có cấu trúc.
+  - `POST /api/chat` — Trò chuyện SSE stream song ngữ, giữ **24 tin nhắn gần nhất**, kèm tối đa 4 tư liệu tham khảo từ ma trận 1.000.000 tổ hợp & kho 10.000 câu gốc.
+  - `/api/dev/*` — Xác thực phiên mở Dev Mode phía máy chủ.
 - **Lưu trữ & mô hình cục bộ:**
-  - **Firebase Firestore:** Bộ sưu tập chỉ-ghi `screening_submissions` kèm `firestore.rules` đã kiểm tra bằng ESLint để nhận mẫu ảnh đóng góp ẩn danh đã nén nhẹ khi người dùng bật đồng ý.
-  - **TensorFlow.js (tùy chọn):** Hỗ trợ tự động nạp mô hình MobileNetV2 từ `public/model/` hoặc cho người phụ trách tải tệp `.json` / `.bin` trực tiếp trên trình duyệt.
+  - **IndexedDB:** Lưu kho ảnh huấn luyện tự động từ chat (`labelSource: "chat_auto"`) và thư viện ảnh tester (`nhan-xanh-tester-lib`), hoàn toàn trên thiết bị.
+  - **Firebase Firestore:** Bộ sưu tập chỉ-ghi `screening_submissions` (có `firestore.rules` kiểm tra qua ESLint) chỉ nhận ảnh JPEG nén ẩn danh khi người dùng bật **Đóng góp mẫu ẩn danh**.
+  - **TensorFlow.js (tùy chọn):** Hỗ trợ huấn luyện/nạp mô hình MobileNetV2 cục bộ trong Dev Mode.
 
 ### Chạy thử tại máy (Local)
 ```bash
@@ -63,18 +72,14 @@ Mở trình duyệt tại `http://localhost:3000`.
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ. |
-| `DEV_MODE_PASSCODE` | Bắt buộc ở bản chạy thật | Mật khẩu xác thực phía máy chủ để mở khóa Dev Mode (nhấn 7 lần logo Nhãn Xanh). Không commit mật khẩu thật lên GitHub. |
+| `DEV_MODE_PASSCODE` | Bắt buộc ở bản chạy thật | Mật khẩu xác thực phía máy chủ để mở Dev Mode (nhấn 7 lần logo). |
 | `TRUST_PROXY_HOPS` | Không | Số lớp proxy tin cậy để đọc đúng IP (mặc định `1` khi `NODE_ENV=production`). |
 | `AI_RATE_LIMIT_PER_10_MIN` | Không | Giới hạn lượt gọi `/api/analyze` và `/api/chat` mỗi IP trong 10 phút (mặc định `60`). |
 | `PORT` | Không | Mặc định `3000`. |
-| `APP_URL` | Không | Đường dẫn công khai của trang web sau khi triển khai. |
+| `APP_URL` | Không | Đường dẫn công khai sau khi triển khai. |
 
-### Triển khai ổn định hơn GitHub Pages
-GitHub Pages chỉ phục vụ tệp tĩnh nên **không chạy được** `/api/analyze` và `/api/chat` (chỉ phù hợp nếu dùng mô hình MobileNetV2 offline + 3.000 câu hỏi). Để chạy đầy đủ tính năng:
-
-1. **Render Blueprint (khuyến nghị, dễ nhất từ GitHub):**
-   - Dùng sẵn file `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`).
-   - Vào Render → **New → Blueprint** → chọn kho GitHub → nhập `GEMINI_API_KEY` → triển khai.
+### Triển khai
+1. **Render Blueprint (khuyến nghị):** Dùng sẵn `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`).
 2. **Docker (VPS, Railway, Hugging Face Spaces...):**
    ```bash
    docker build -t nhan-xanh:0.3 .
@@ -83,35 +88,34 @@ GitHub Pages chỉ phục vụ tệp tĩnh nên **không chạy được** `/api
 
 ### Lệnh kiểm tra & tạo tài nguyên
 ```bash
-npm run lint                       # Kiểm tra kiểu TypeScript (tsc --noEmit)
-npm test                           # Chạy kiểm thử tự động các hàm lõi
-npm run build                      # Dựng bản production vào dist/
-node scripts/generate-faq-3000.mjs # Tạo lại public/data/faq_3000.json (3.000 câu song ngữ)
-node scripts/generate-icons.mjs    # Tạo lại bộ biểu tượng PNG PWA (180, 192, 512, maskable)
+npm run verify                        # Kiểm định toàn diện: strict tsc + eslint firestore.rules + test + build
+npm run lint                          # Kiểm tra kiểu TypeScript (tsc --noEmit)
+npm test                              # Chạy bộ kiểm thử tự động (16 test suite)
+npm run build                         # Dựng bản production vào dist/
+node scripts/generate-faq-10000.mjs   # Tạo lại public/data/faq_10000/ (10.000 câu gốc song ngữ)
+node scripts/generate-icons.mjs       # Tạo lại bộ biểu tượng PNG PWA
 ```
 
 ---
 
-## 3. Overview for Users & Growers (English)
+## 3. Project Goal & User Overview (English)
 
-**Nhãn Xanh (v0.3.0 · Experimental)** is an open-source (**MIT**) bilingual web app designed to help longan growers, students, and home gardeners spot early signs of **witches' broom disease** (*Dimocarpus longan*) right from a phone or tablet — **no account required**.
+**Nhãn Xanh (v0.3.0 · Experimental)** is an open-source (**MIT**) bilingual web app with one clear goal: **helping identify early signs of several longan tree diseases** (*Dimocarpus longan*), while **providing accessible reference information** for external audiences — growers, STEM students, agricultural extension staff, and researchers — **no account required**.
 
-> **Safety Notice:** Screening results are **initial indicators only**, not an official diagnosis. Nhãn Xanh never prescribes chemical dosages. If witches' broom or unusual symptoms are suspected, please contact a local agricultural extension officer for an in-person inspection before taking action.
+> **Experimental Stage:** Every version from `v0.1.0` through `v0.3.0` is **Experimental**. Screening currently prioritizes **witches' broom disease** (`choi_rong`, `healthy`, `khong_phai_la_nhan`) as a validated baseline before expanding to additional longan diseases.
+>
+> **Safety Notice:** All outputs are **reference information and initial screening only**, not an official diagnosis. Nhãn Xanh never prescribes chemical dosages. When disease or unusual symptoms are suspected, please consult a local agricultural extension officer before taking action.
 
 ### What You Can Do
-- **Camera ↔ Chat context-aware screening:** Taking or picking a photo on Screen keeps you on Screen, blends up to **12 recent Chat messages** into the `%` similarity score across 3 classes (**Suspected witches' broom**, **Healthy leaf**, **Not a longan leaf**), bumps an unread badge on Chat, and posts a 3-part detailed analysis (visual signs, chat comparison, next steps) to Chat. Low-confidence scans trigger 4 quick symptom confirmation questions.
-- **Compact chat with voice & leaf upload (Chat tab):** Message in Vietnamese or English, tap the **photo button** to scan a leaf right inside chat, or tap the **microphone** to dictate questions. Chat keeps **24 recent messages** in context and auto-saves conversation history locally on your device.
-- **Foldable & cross-engine adaptive UI:** Tuned for extreme aspect ratios including Samsung Fold 1 cover (280–320 px), unfolded inner 2-column split, ultra-short landscape viewports, and Chromium/Gecko/WebKit engines.
-- **Gated Developer Mode for testers:** Farmers see only 2 clean quick-sample cards. Tapping the **Nhãn Xanh logo 7 times** and verifying the server-side passcode unlocks the **Developer Testing Workbench**:
-  - **Offline Tester Image Library (IndexedDB):** batch upload photos, auto-suggest labels from STEM filenames (`Variety_Condition_Part_Index.jpg`), relabel, toggle `Ref / Test`, filter, delete, and run **Test** directly without uploading internal photos to Firestore.
-  - **15 + 3 Simulation Set:** 15 reference photos (5 per class) plus 3 held-out test photos with real baseline results and live re-run controls.
-  - **Diagnostics:** confidence threshold slider, local **MobileNetV2 (TF.js)** uploader, top-3 class probabilities, and JSON export inside the 3,000 Q&A library.
-- **3,000 Offline Bilingual Q&A Library (free · zero AI quota):** Covers 10 practical topics. Open directly via `/?tab=chat&faq=1`, search without diacritics, insert instant answers into chat, or export as **CSV (Excel UTF-8)** / **JSON**.
-- **Installable PWA for orchard use:** Tap **Install app** in the header (one-tap on Android/Chrome; guided modal on iPhone/iPad Safari).
-- **Transparent privacy:** No phone number, password, or GPS location is requested. Anonymous photo contribution has a clear on/off switch on Screen, and sample/tester photos are always skipped.
+- **Single-page Zalo-style 3-column UI:** Chat and leaf scanning live in one unified workspace with a micro-labeled side rail (`Chat`, `1M Q&A`, `DEV`), a smoothly collapsible conversation sidebar, and a streamlined composer (**Camera**, **File**, **Mic**).
+- **Context-aware leaf screening:** Blends up to **12 recent chat messages** with your photo to screen across the current 3 classes and post a structured 3-part explanation. Low-confidence scans trigger **4 symptom confirmation questions**.
+- **1,000,000-combination offline matrix + 10,000 base Q&As:** Filter across 6 dimensions, roll **Random hard Q**, or ask tricky/what-if/comparison questions with live multi-factor reasoning and chemical-dose safety guardrails — plus all 10,000 curated base Q&As in a second tab with CSV/JSON export.
+- **Automatic device language detection:** Picks Vietnamese for `vi*`, English for `en*`, and defaults other locales to English (manual `VI | EN` switch always overrides).
+- **Transparent anonymous contribution (`!`):** No name, phone number, or GPS is collected. The **Contribute samples (anon)** toggle includes an inline **`!`** modal explaining write-only cloud fields vs. local device storage.
+- **Unified Dev Mode (7 logo taps + server passcode):** Consolidates the 5-tab **Training, STEM & Model Hub** (6 anonymized varieties `HC`, `DP`, `CV`, `MT`, `SN`, `T1`, automatic SHA-256 deduplicated chat-photo storage in IndexedDB, bulk ZIP/folder/multi-image upload, local TF.js CNN training, confusion matrix review, and the 15+3 simulation set).
 
-### Real Sample Photo Credits & Competition Docs
-No AI-generated images are used as test samples. Farmers see 2 real Wikimedia Commons photos (healthy longan leaves by Gihan Jayaweera · CC BY-SA 3.0; longan fruit cluster by Dinkum · CC0). Dev Mode includes 15 reference + 3 held-out Wikimedia photos (the 6 witches' broom entries are temporary cross-species symptom illustrations pending local longan field photos). Full attributions and Zenius National Championship 2026–2027 (Table A · High School · Round 1) documents:
+### Real Sample Credits & Competition Docs
+No AI-generated images are used as test samples. The main screen shows 2 real Wikimedia Commons photos (healthy longan leaves by Gihan Jayaweera · CC BY-SA 3.0; longan fruit cluster by Dinkum · CC0). Dev Mode includes 15 reference + 3 held-out photos (the 6 witches' broom entries are temporary cross-species illustrations pending local longan field photos).
 - [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
@@ -120,16 +124,12 @@ No AI-generated images are used as test samples. Farmers see 2 real Wikimedia Co
 ## 4. Developer Guide (English)
 
 ### Architecture Overview
-- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS v4, `vite-plugin-pwa` (Workbox precaching for app shell & assets, plus `StaleWhileRevalidate` runtime caching for `public/data/faq_3000.json`).
-- **Backend:** Express (`server.ts`, port `3000`) protecting `GEMINI_API_KEY` server-side:
-  - `GET /api/health` — Lightweight status endpoint for Render, Railway, Docker, and uptime checks.
-  - `POST /api/analyze` — Bilingual (`language: "vi" | "en"`) structured JSON leaf screening across `choi_rong`, `healthy`, and `khong_phai_la_nhan`.
-  - `POST /api/chat` — Bilingual SSE streaming chat using the last 24 messages plus latest screening text summary.
-- **Persistence & Optional Local Inference:**
-  - **Firebase Firestore:** Hardened write-only `screening_submissions` collection (`firestore.rules`) storing consented compact JPEG previews only.
-  - **TensorFlow.js (optional):** Auto-loads a custom MobileNetV2 model from `public/model/` or lets maintainers upload `.json` / `.bin` files in the browser.
+- **Frontend:** React 19, Vite 8, TypeScript, Tailwind CSS v4, `vite-plugin-pwa` (Workbox precaching + runtime caching for `public/data/faq_10000/`).
+- **Hybrid Q&A Engine:** `src/shared/millionQa.ts` (`10^6` deterministic bilingual matrix + hard-question synthesizer, `< 20 KB` JS) paired with `public/data/faq_10000/` (10 sharded topic files × 1,000 entries).
+- **Backend:** Express (`server.ts`, port `3000`) protecting `GEMINI_API_KEY` and `DEV_MODE_PASSCODE` server-side (`GET /api/health`, `POST /api/analyze`, `POST /api/chat` SSE stream with up to 24 messages + 4 reference notes, and `/api/dev/*`).
+- **Storage & Local Inference:** Local `IndexedDB` for training/tester photos, hardened write-only Firestore (`screening_submissions`) for consented anonymized JPEG previews, and optional in-browser TensorFlow.js MobileNetV2 training/loading.
 
-### Local Setup
+### Local Setup & Docker
 ```bash
 git clone https://github.com/Anna-bell-svg/Chat-bot-tree-.git
 cd Chat-bot-tree-
@@ -138,25 +138,19 @@ cp .env.example .env
 # Add GEMINI_API_KEY in .env (never commit .env)
 npm run dev
 ```
-Visit `http://localhost:3000`.
-
-### Hosting Beyond GitHub Pages
-GitHub Pages only serves static assets and **cannot execute** `/api/analyze` or `/api/chat`. To deploy full-stack reliably:
-
-- **Render Blueprint (recommended):** Connect this repository via `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`), set `GEMINI_API_KEY` and `DEV_MODE_PASSCODE`, and deploy.
-- **Docker (VPS, Railway, Hugging Face Spaces):**
-  ```bash
-  docker build -t nhan-xanh:0.3 .
-  docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:0.3
-  ```
+```bash
+docker build -t nhan-xanh:0.3 .
+docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:0.3
+```
 
 ### Useful Scripts
 ```bash
-npm run lint                       # Type-check with tsc --noEmit
-npm test                           # Run automated core logic tests
-npm run build                      # Build production bundle into dist/
-node scripts/generate-faq-3000.mjs # Regenerate public/data/faq_3000.json
-node scripts/generate-icons.mjs    # Regenerate PWA PNG icon suite
+npm run verify                        # Strict tsc + eslint firestore.rules + tests + build
+npm run lint                          # Type-check with tsc --noEmit
+npm test                              # Run automated unit & invariant tests
+npm run build                         # Build production bundle into dist/
+node scripts/generate-faq-10000.mjs   # Regenerate public/data/faq_10000/
+node scripts/generate-icons.mjs       # Regenerate PWA PNG icon suite
 ```
 
 ---
@@ -165,13 +159,11 @@ node scripts/generate-icons.mjs    # Regenerate PWA PNG icon suite
 
 | Phiên bản | Nội dung chính | Key Highlights |
 | --- | --- | --- |
-| **v0.3.0** *(Thử nghiệm · hiện tại)* | Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn được, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ nguyên **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), gộp **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat), đổi tên **Đóng góp mẫu ẩn danh** kèm nút **`!`**. | *(Experimental)* Single-page Zalo-style 3-column overhaul, **1,000,000 offline Q&A matrix** + hard-question reasoning (preserving **10,000 base Q&As**), auto device language detection, unified Dev Mode Training & STEM Hub with auto chat-photo saving, clarified anonymous contribution toggle (`!`). |
+| **v0.3.0** *(Thử nghiệm · hiện tại)* | Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn được, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ nguyên **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), gộp **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat), đổi tên **Đóng góp mẫu ẩn danh** kèm nút **`!`**, cập nhật mục tiêu xác định một số bệnh cây nhãn & cung cấp thông tin tham khảo. | *(Experimental)* Single-page Zalo-style 3-column overhaul, **1,000,000 offline Q&A matrix** + hard-question reasoning (preserving **10,000 base Q&As**), auto device language detection, unified Dev Mode Training & STEM Hub with auto chat-photo saving, clarified anonymous contribution toggle (`!`), updated project goal covering longan disease identification & reference info. |
 | **v0.2.2** *(Thử nghiệm · trước đại tu giao diện)* | Ẩn danh hóa bảng STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), ra mắt kho **10.000 câu hỏi gốc** chia 10 tệp chủ đề offline, nền tảng nạp dữ liệu hàng loạt trước đợt đại tu giao diện `v0.3.0`. | *(Experimental)* Anonymized 6-variety STEM tracking, sharded **10,000 base Q&A bank** (10 topics), and bulk dataset ingestion foundations prior to the `v0.3.0` UI overhaul. |
 | **v0.2.1** *(Thử nghiệm)* | Tách Dev Mode (7 lần nhấn logo + mật khẩu máy chủ), thư viện ảnh tester offline (**IndexedDB**), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, hồ sơ ZNC 2026–2027 (Bảng A · THPT · Vòng Loại). | *(Experimental)* Server-verified Dev Mode, offline IndexedDB tester library, 15+3 simulation set, Camera ↔ Chat dual-sync, foldable/cross-engine polish, ZNC Round 1 dossier. |
 | **v0.2.0** *(Thử nghiệm)* | Song ngữ **VI \| EN**, khung chat gọn kiểu Zalo + micro/ảnh, ngân hàng **3.000 câu hỏi offline**, bộ nhớ 24 tin nhắn, **PWA**, cấu hình Docker/Render & chuẩn hóa thuật ngữ *khuyến nghị / khuyến nông*. | *(Experimental)* Bilingual VI/EN parity, Zalo-style chat composer, 3,000 offline Q&A bank, 24-message memory, PWA installability, Docker/Render deployment pack. |
 | **v0.1.0** *(Thử nghiệm)* | *(Gom các bản trước `0.2.0`)* Bản nền đầu tiên: Sàng lọc 3 lớp qua máy chủ trung gian, 4 câu hỏi xác nhận triệu chứng, hỗ trợ MobileNetV2 cục bộ, quy chuẩn STEM và lưu mẫu ẩn danh Firestore chỉ-ghi. | *(Experimental · all pre-`0.2.0` builds)* Initial 3-class server-proxied screening, 4 follow-up questions, optional local MobileNetV2, STEM naming rules, and write-only Firestore consent flow. |
-
-Xem chi tiết từng thay đổi trong [CHANGELOG.md](CHANGELOG.md).
 
 ## Giấy phép / License
 

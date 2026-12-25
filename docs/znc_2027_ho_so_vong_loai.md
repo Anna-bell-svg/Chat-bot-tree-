@@ -14,7 +14,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| Tên sản phẩm | **Nhãn Xanh** — Ứng dụng sàng lọc sớm bệnh chổi rồng trên cây nhãn & trợ lý hỏi đáp song ngữ |
+| Tên sản phẩm | **Nhãn Xanh** — Hỗ trợ xác định một số bệnh trên cây nhãn & cung cấp thông tin tham khảo song ngữ |
 | Đường dẫn bản mẫu (Prototype/MVP) | `[Đội tự điền link đã Publish chính thức]` |
 | Kho mã nguồn mở (MIT) | `[Đội tự điền link GitHub công khai]` |
 | Tên đội thi | `[Đội tự điền]` |
@@ -33,13 +33,13 @@ Bệnh **chổi rồng** (còn gọi là bệnh chùn ngọn / chổi sể trên
 - **Bà con nông dân trồng nhãn** (thường dùng điện thoại màn hình nhỏ hoặc cũ, tay có thể ướt/bận ngoài vườn, mạng 4G chập chờn).
 - **Học sinh, sinh viên STEM & cộng tác viên khuyến nông địa phương** cần công cụ minh họa, ghi nhận và kiểm thử dữ liệu hình ảnh lá nhãn theo quy chuẩn.
 
-### 2.3. Giải pháp **Nhãn Xanh**
-Ứng dụng web cài được như app điện thoại (**PWA**), **không cần đăng nhập**, hỗ trợ song ngữ **Việt – Anh**:
-1. **Sàng lọc nhanh bằng ảnh lá/chồi nhãn:** Phân loại vào 3 nhóm rõ ràng: *Nghi bệnh chổi rồng* (`choi_rong`), *Lá khỏe mạnh* (`healthy`) và *Không phải lá nhãn* (`khong_phai_la_nhan`).
-2. **Kết hợp ngữ cảnh ảnh + trò chuyện:** Nếu bà con đã nhắn tin mô tả triệu chứng bên mục **Trò chuyện**, khi chụp ảnh bên mục **Sàng lọc**, hệ thống kết hợp tới 12 tin nhắn gần nhất để điều chỉnh độ giống (%) và tự gửi phân tích chi tiết 3 phần (*dấu hiệu trên ảnh, đối chiếu lời kể, việc cần làm tiếp theo*) sang mục **Trò chuyện**.
+### 2.3. Mục tiêu & giải pháp **Nhãn Xanh**
+Mục tiêu của **Nhãn Xanh** là **hỗ trợ xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan* — ở giai đoạn thử nghiệm hiện tại ưu tiên **bệnh chổi rồng** để làm nền móng mở rộng), đồng thời **cung cấp thông tin tham khảo** cho các bên ngoài dự án (người trồng nhãn, học sinh/nhóm STEM, cán bộ khuyến nông và đơn vị nghiên cứu). Ứng dụng web cài được như app điện thoại (**PWA**), **không cần đăng nhập**, song ngữ **Việt – Anh**:
+1. **Xác định/sàng lọc nhanh qua ảnh lá/chồi nhãn:** Hiện phân loại vào 3 nhóm rõ ràng: *Nghi bệnh chổi rồng* (`choi_rong`), *Lá khỏe mạnh* (`healthy`) và *Không phải lá nhãn* (`khong_phai_la_nhan`).
+2. **Giao diện 1 trang kết hợp ngữ cảnh ảnh + trò chuyện:** Người dùng gửi ảnh trực tiếp ngay trong khung chat kiểu Zalo; hệ thống kết hợp tới **12 tin nhắn gần nhất** để điều chỉnh độ giống (%) và gửi phân tích chi tiết 3 phần (*dấu hiệu trên ảnh, đối chiếu lời kể, việc cần làm tiếp theo*).
 3. **Cơ chế an toàn khi AI chưa chắc chắn:** Nếu độ tin cậy thấp hơn ngưỡng (mặc định 70%), ứng dụng bật **4 câu hỏi xác nhận triệu chứng** để cập nhật xác suất kiểu Bayesian nhẹ và hướng dẫn bước tiếp theo an toàn.
-4. **Dùng được cả khi mất mạng ngoài vườn:** Tích hợp sẵn **ngân hàng 3.000 câu hỏi – trả lời song ngữ offline** (10 chủ đề), lưu lịch sử chat cục bộ trên máy.
-5. **Tách bạch chế độ người dùng và nhà phát triển (Dev Mode):** Bà con chỉ thấy giao diện cực gọn (Chụp ảnh, Chọn ảnh, 2 ảnh mẫu nhanh). Tester/nhóm nghiên cứu mở khóa Dev Mode (nhấn 7 lần vào logo Nhãn Xanh + mật khẩu xác thực phía máy chủ) để dùng **Thư viện ảnh tester offline (IndexedDB)**, **bộ mô phỏng 15+3 ảnh**, điều chỉnh ngưỡng tin cậy và nạp mô hình **MobileNetV2 (TF.js)** riêng.
+4. **Kho thông tin tham khảo offline:** Tích hợp sẵn **ma trận 1.000.000 tổ hợp song ngữ offline** (có suy luận câu hỏi khó, giả định, so sánh và cảnh báo an toàn thuốc) cùng **10.000 câu hỏi gốc** chia 10 chủ đề, lưu lịch sử chat cục bộ trên máy.
+5. **Tách bạch chế độ người dùng và nhà phát triển (Dev Mode):** Người dùng chỉ thấy giao diện gọn gàng (Camera, Ảnh từ tệp, 2 ảnh mẫu nhanh, công tắc **Đóng góp mẫu ẩn danh** kèm nút **`!`**). Tester/nhóm nghiên cứu mở khóa Dev Mode (nhấn 7 lần vào logo Nhãn Xanh + mật khẩu xác thực phía máy chủ) để dùng trung tâm 5 tab **Huấn luyện, STEM (6 giống ẩn danh) & Mô hình**, bộ mô phỏng 15+3 ảnh và nạp mô hình **MobileNetV2 (TF.js)**.
 
 ---
 

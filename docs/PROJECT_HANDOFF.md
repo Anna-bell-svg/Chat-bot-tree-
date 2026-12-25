@@ -14,8 +14,9 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 
 | Hạng mục | Thông tin hiện tại |
 | --- | --- |
-| **Tên sản phẩm** | **Nhãn Xanh** — Sàng lọc sớm bệnh chổi rồng trên cây nhãn (*Dimocarpus longan*) & trợ lý hỏi đáp song ngữ |
+| **Tên sản phẩm** | **Nhãn Xanh** — Hỗ trợ xác định một số bệnh trên cây nhãn (*Dimocarpus longan*) & cung cấp thông tin tham khảo song ngữ |
 | **Phiên bản** | **`v0.3.0` (Thử nghiệm)** *(xem bảng lịch sử ở Mục 5)* |
+| **Mục tiêu** | Xác định (sàng lọc sớm) một số bệnh trên cây nhãn (hiện ưu tiên chổi rồng) và cung cấp thông tin tham khảo cho các bên ngoài dự án |
 | **Giấy phép** | Mã nguồn mở **MIT** (`LICENSE`) |
 | **Ngôn ngữ giao diện & AI** | Song ngữ đồng bộ **Tiếng Việt / English (`VI | EN`)** |
 | **Đăng nhập** | Không cần đăng nhập (không thu thập tên, SĐT, địa chỉ, GPS) |
@@ -35,13 +36,16 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
 │  TRÌNH DUYỆT / PWA (React 19 · Vite 8 · Tailwind v4 · Workbox)     │
-│   ├── Màn Sàng lọc: chụp/chọn ảnh, 2 ảnh mẫu nhanh, 4 câu hỏi phụ  │
-│   ├── Màn Trò chuyện: khung chat kiểu Zalo, micro, ảnh, 3.000 FAQ  │
-│   ├── Dev Mode (7 lần nhấn logo + mật khẩu máy chủ):               │
-│   │     ├── Thư viện ảnh tester offline (IndexedDB)                │
-│   │     ├── Bộ mô phỏng 15 ảnh mẫu + 3 ảnh thử Wikimedia           │
-│   │     └── Ngưỡng tin cậy động + nạp MobileNetV2 (TF.js) cục bộ   │
-│   └── Lưu đệm offline: App shell + fonts + public/data/faq_3000.json│
+│   ├── Giao diện 1 trang kiểu Zalo (3 cột thu gọn linh hoạt):          │
+│   │     ├── Rail trái: Chat · 1M câu · DEV · VI/EN · Thu gọn sidebar │
+│   │     ├── Thanh bên: Lịch sử chat · Đóng góp mẫu ẩn danh (!)       │
+│   │     └── Khung chat: Camera · Ảnh từ tệp · Micro · 4 câu xác nhận │
+│   ├── Kho hỏi đáp lai: 1.000.000 tổ hợp (millionQa.ts) + 10.000 gốc  │
+│   ├── Dev Mode (7 lần nhấn logo + mật khẩu máy chủ):                 │
+│   │     ├── Trung tâm Huấn luyện, STEM (6 giống ẩn danh) & Mô hình   │
+│   │     ├── Tự động lưu ảnh chat vào IndexedDB (SHA-256) + ZIP/folder│
+│   │     └── Bộ mô phỏng 15+3 + ma trận nhầm lẫn + TF.js MobileNetV2  │
+│   └── Lưu đệm offline: App shell + fonts + public/data/faq_10000/    │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ HTTP / SSE (JSON, ảnh nén)
                                 ▼
@@ -74,7 +78,7 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 | **PWA, Offline & Tiện ích** | `src/components/FaqBankModal.tsx`, `src/components/PWAInstallButton.tsx`, `src/components/OfflineIndicator.tsx`, `src/components/PermissionPromptCard.tsx`, `src/hooks/useOnlineStatus.ts`, `src/hooks/usePWAInstall.ts` | 3.000 FAQ offline (`/?tab=chat&faq=1`), cài đặt Android/iOS, xin quyền camera/micro/ảnh |
 | **Logic dùng chung** | `src/shared/longan.ts`, `src/shared/sampleDataset.ts` | 3 lớp chuẩn (`ACTIVE_CLASSES`), quy chuẩn STEM, `decideStatus`, `evaluateFollowUp`, xuất CSV lịch sử (BOM UTF-8 Excel), dữ liệu 15+3 + kết quả baseline |
 | **Thư viện client** | `src/lib/i18n.ts`, `src/lib/testerLibraryDb.ts`, `src/lib/faqBank.ts`, `src/lib/tfjsClassifier.ts`, `src/lib/submissions.ts`, `src/lib/firebase.ts`, `src/lib/imageUtils.ts`, `src/lib/storage.ts` | Song ngữ VI/EN, IndexedDB (`nhan-xanh-tester-lib`), tìm FAQ không dấu, MobileNetV2 TF.js, nén ảnh & gửi ẩn danh |
-| **Tài nguyên & Script** | `public/samples/ref/`, `public/samples/test/`, `public/data/faq_3000.json`, `scripts/generate-faq-3000.mjs`, `scripts/generate-icons.mjs` | 18 ảnh Wikimedia thật (tổng ~1,5 MB, ≤ 640 px), 3.000 câu FAQ song ngữ, bộ icon PWA |
+| **Tài nguyên & Script** | `public/samples/ref/`, `public/samples/test/`, `public/data/faq_10000/`, `src/shared/millionQa.ts`, `scripts/generate-faq-10000.mjs`, `scripts/generate-icons.mjs` | 18 ảnh Wikimedia thật, 10.000 câu gốc (10 tệp chủ đề), ma trận 1.000.000 tổ hợp, bộ icon PWA |
 | **Triển khai** | `Dockerfile`, `.dockerignore`, `render.yaml`, `.env.example`, `.gitignore`, `README.md`, `CONTRIBUTING.md`, `LICENSE` | Cấu hình triển khai Render/Docker/Cloud Run và tài liệu mã nguồn mở |
 
 ---
@@ -87,7 +91,7 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
    - Tự đăng ảnh + **giải thích chi tiết 3 phần** (*dấu hiệu trên ảnh, đối chiếu lời kể, việc cần làm tiếp*) sang Trò chuyện và tăng **số tin chưa đọc** trên nút Trò chuyện.
    - Khi trò chuyện, AI nhớ tới **24 tin nhắn gần nhất** kèm tóm tắt chữ của kết quả quét gần nhất (không gửi lại file ảnh).
 3. **4 câu hỏi xác nhận triệu chứng (`evaluateFollowUp`):** Tự kích hoạt khi độ tin cậy `< 70%` (hoặc ngưỡng Dev Mode), cập nhật xác suất kiểu Bayesian nhẹ và đề xuất hành động (`conclude` | `request_photo` | `escalate`).
-4. **Ngân hàng 3.000 câu hỏi offline (`0đ`):** 10 chủ đề × 300 câu song ngữ, tìm kiếm không dấu, chèn nhanh vào chat, mở thẳng qua `/?tab=chat&faq=1`, xuất **CSV (UTF-8 BOM)** hoặc **JSON**, đồng thời gợi ý khi AI trực tuyến tạm chạm hạn mức.
+4. **Kho hỏi đáp lai 1.000.000 tổ hợp + 10.000 câu gốc offline (`0đ`):** Ma trận 6 chiều tất định `src/shared/millionQa.ts` (suy luận câu hỏi khó, giả định, so sánh, cảnh báo thuốc, ngoài phạm vi) kết hợp 10 chủ đề × 1.000 câu song ngữ gốc, tìm không dấu, gửi nhanh vào chat, xuất **CSV (UTF-8 BOM)** hoặc **JSON**.
 5. **Quy chuẩn đặt tên ảnh STEM (`parseStemFilename`):** `Giống_TìnhTrạng_BộPhận_STT.jpg` (ví dụ `DP_K_LA_0025.jpg`).
    - Giống: `HC` (Hương chi), `DP` (Đường phèn), `CV` (Cùi vân/cùi cổ), `MT` (Miền thiết), `SN` (Siêu ngọt), `T1` (Nhãn T1).
    - Tình trạng: `K` (Khỏe mạnh, STT `0001–0050`), `CR` (Chổi rồng, STT `0051–0100`).

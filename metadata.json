@@ -1,6 +1,6 @@
 {
   "name": "Nhãn Xanh",
-  "description": "Ứng dụng sàng lọc bệnh lá nhãn bằng AI và trợ lý tư vấn chăm sóc cây nhãn tiếng Việt.",
+  "description": "Nhãn Xanh (v0.3.0 · Thử nghiệm): Hỗ trợ xác định sớm một số bệnh trên cây nhãn (hiện ưu tiên sàng lọc bệnh chổi rồng) và cung cấp thông tin tham khảo song ngữ Việt – Anh cùng kho 1.000.000 tổ hợp câu hỏi offline cho người dùng và các bên liên quan.",
   "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

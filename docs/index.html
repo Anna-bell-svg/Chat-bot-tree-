@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Nhãn Xanh (v0.3.0 · Thử nghiệm) — Trang giới thiệu dự án</title>
+    <meta
+      name="description"
+      content="Trang giới thiệu độc lập của dự án Nhãn Xanh (v0.3.0 · Thử nghiệm): hỗ trợ xác định sớm một số bệnh trên cây nhãn, cung cấp thông tin tham khảo và công bố minh bạch 4 công cụ AI hỗ trợ phát triển."
+    />
+    <meta property="og:title" content="Nhãn Xanh (v0.3.0 · Thử nghiệm) — Xác định bệnh cây nhãn & thông tin tham khảo" />
+    <meta
+      property="og:description"
+      content="Trang web độc lập phục vụ vòng loại: mục tiêu dự án, demo quy tắc hỏi đáp offline, lịch sử các bản thử nghiệm và khai báo minh bạch Google AI Studio, Claude, ChatGPT, GitHub Copilot."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#1b4b2c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #faf8f3;
+        --surface: #f2efe7;
+        --card: #ffffff;
+        --ink: #1c241e;
+        --muted: #525c54;
+        --line: #d9d2c4;
+        --line-soft: #e6e0d4;
+        --accent: #1b4b2c;
+        --accent-hover: #143a21;
+        --accent-soft: #e7efe9;
+        --warn: #7c2d12;
+        --warn-bg: #f8ece6;
+        --radius: 14px;
+        --maxw: 1120px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        line-height: 1.65;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      @media (max-width: 640px) {
+        .wrap {
+          padding: 0 16px;
+        }
+      }
+
+      /* Top Bar Contract: exactly 3 single-line zones */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(250, 248, 243, 0.94);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        min-height: 64px;
+      }
+
+      .brand {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .nav-links a {
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-bottom: 1px solid transparent;
+        padding: 4px 0;
+        transition: color 160ms ease, border-color 160ms ease;
+      }
+
+      .nav-links a:hover {
+        color: var(--ink);
+        border-bottom-color: var(--accent);
+      }
+
+      @media (max-width: 820px) {
+        .nav-links {
+          display: none;
+        }
+        .header-inner {
+          gap: 16px;
+          min-height: 56px;
+        }
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 8px 18px;
+        background: var(--accent);
+        color: #ffffff;
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background 160ms ease, transform 140ms ease;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:active {
+        transform: translateY(1px);
+      }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 8px 18px;
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background 160ms ease, border-color 160ms ease;
+      }
+
+      .btn-secondary:hover {
+        background: var(--surface);
+        border-color: var(--ink);
+      }
+
+      /* Hero utility & segmented language toggle */
+      .hero-section {
+        padding: 40px 0 56px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .utility-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+
+      .meta-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        gap: 2px;
+      }
+
+      .lang-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 6px 12px;
+        min-height: 32px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 150ms ease, color 150ms ease;
+      }
+
+      .lang-btn[aria-pressed="true"] {
+        background: var(--card);
+        color: var(--accent);
+        box-shadow: 0 1px 2px rgba(28, 36, 30, 0.08);
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 40px;
+        align-items: stretch;
+      }
+
+      @media (max-width: 900px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+      }
+
+      .hero-copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: "Source Serif 4", Georgia, serif;
+        margin: 0;
+        color: var(--ink);
+        text-wrap: balance;
+      }
+
+      h1 {
+        font-size: clamp(2.05rem, 3.8vw, 3.25rem);
+        line-height: 1.14;
+        letter-spacing: -0.02em;
+        font-weight: 600;
+      }
+
+      h2 {
+        font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+        line-height: 1.24;
+        letter-spacing: -0.015em;
+        font-weight: 600;
+      }
+
+      h3 {
+        font-size: 1.18rem;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+
+      .hero-lead {
+        margin: 20px 0 0;
+        max-width: 60ch;
+        font-size: 1.04rem;
+        line-height: 1.72;
+        color: var(--muted);
+      }
+
+      .cta-row {
+        margin-top: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .figure-frame {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      .media-box {
+        position: relative;
+        width: 100%;
+        flex: 1;
+        min-height: 280px;
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+
+      .media-box img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .media-fallback {
+        display: none;
+        width: 100%;
+        height: 100%;
+        min-height: 220px;
+        padding: 24px;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+        color: var(--accent);
+        background: linear-gradient(145deg, #e7efe9, #f2efe7);
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .media-box.is-broken img {
+        display: none;
+      }
+
+      .media-box.is-broken .media-fallback {
+        display: flex;
+      }
+
+      .figure-caption {
+        margin-top: 10px;
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 0.85rem;
+        font-style: italic;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      /* 4-column unboxed facts strip below hero split */
+      .facts-strip {
+        margin-top: 40px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      @media (max-width: 780px) {
+        .facts-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px;
+        }
+      }
+
+      .fact-value {
+        font-family: "Source Serif 4", Georgia, serif;
+        font-size: 1.35rem;
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .fact-label {
+        margin-top: 4px;
+        font-size: 0.86rem;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      /* Content sections */
+      .section {
+        padding: 64px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      @media (max-width: 640px) {
+        .section {
+          padding: 44px 0;
+        }
+      }
+
+      .section-head {
+        max-width: 68ch;
+        margin-bottom: 32px;
+      }
+
+      .section-head p {
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+      }
+
+      @media (max-width: 760px) {
+        .two-col {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+      }
+
+      .editorial-block {
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .editorial-block p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        max-width: 60ch;
+      }
+
+      /* Specimen plates */
+      .specimen-grid {
+        margin-top: 40px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      @media (max-width: 820px) {
+        .specimen-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .specimen-box {
+        aspect-ratio: 4 / 3;
+        min-height: 0;
+      }
+
+      .safety-note {
+        margin-top: 36px;
+        padding: 20px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        max-width: 74ch;
+        font-size: 0.96rem;
+        color: var(--ink);
+      }
+
+      .safety-note strong {
+        color: var(--warn);
+      }
+
+      /* Offline Interactive Demo */
+      .demo-shell {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 24px;
+      }
+
+      @media (max-width: 640px) {
+        .demo-shell {
+          padding: 16px;
+        }
+      }
+
+      .demo-form {
+        display: flex;
+        gap: 12px;
+        align-items: stretch;
+      }
+
+      @media (max-width: 640px) {
+        .demo-form {
+          flex-direction: column;
+        }
+      }
+
+      .demo-input {
+        flex: 1;
+        min-height: 46px;
+        padding: 10px 14px;
+        font-family: inherit;
+        font-size: 0.96rem;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+
+      .demo-input::placeholder {
+        color: #6a726c;
+      }
+
+      .preset-row {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .preset-btn {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 500;
+        padding: 8px 12px;
+        min-height: 38px;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: left;
+        transition: background 150ms ease, border-color 150ms ease;
+      }
+
+      .preset-btn:hover {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+
+      .demo-result {
+        margin-top: 20px;
+        padding: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+      }
+
+      .demo-result.is-warn {
+        background: var(--warn-bg);
+        border-color: #dec0b1;
+      }
+
+      .demo-meta {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      .demo-result.is-warn .demo-meta {
+        color: var(--warn);
+      }
+
+      .demo-text {
+        margin: 0;
+        white-space: pre-line;
+        font-size: 0.95rem;
+        line-height: 1.65;
+        color: var(--ink);
+      }
+
+      /* Tables */
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 620px;
+        font-size: 0.94rem;
+      }
+
+      th,
+      td {
+        padding: 14px 12px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--muted);
+        border-bottom-color: var(--ink);
+        white-space: nowrap;
+      }
+
+      td.ver-cell {
+        font-weight: 700;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      td.status-cell {
+        white-space: nowrap;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* AI Disclosure grid */
+      .ai-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 36px;
+      }
+
+      @media (max-width: 760px) {
+        .ai-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .ai-item {
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .ai-role {
+        margin-top: 4px;
+        font-size: 0.85rem;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .ai-item p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .runtime-note {
+        margin-top: 32px;
+        padding: 20px 24px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        font-size: 0.94rem;
+        color: var(--ink);
+      }
+
+      .runtime-note p {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      /* Footer */
+      .site-footer {
+        padding: 36px 0 48px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 16px 32px;
+        align-items: center;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+      }
+
+      .footer-links a {
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 1px;
+      }
+
+      .footer-links a:hover {
+        color: var(--ink);
+        border-bottom-color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="#top" class="brand">Nhãn Xanh</a>
+        <nav class="nav-links" aria-label="Điều hướng chính">
+          <a href="#goal" data-i18n="navGoal">Mục tiêu</a>
+          <a href="#try" data-i18n="navTry">Thử nghiệm</a>
+          <a href="#versions" data-i18n="navVersions">Phiên bản</a>
+          <a href="#ai-disclosure" data-i18n="navAi">Khai báo AI</a>
+        </nav>
+        <a
+          href="https://ais-pre-bj2cdhkvksx22siyviychv-683522668971.asia-southeast1.run.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary"
+          data-i18n="navCta"
+        >
+          Dùng bản thử
+        </a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero-section">
+        <div class="wrap">
+          <div class="utility-row">
+            <div class="meta-line" data-i18n="heroMeta">
+              <span>Phiên bản v0.3.0</span>
+              <span aria-hidden="true">·</span>
+              <span>Thử nghiệm</span>
+              <span aria-hidden="true">·</span>
+              <span>Mã nguồn mở MIT</span>
+              <span aria-hidden="true">·</span>
+              <span>Vòng loại ZNC 2026–2027</span>
+            </div>
+            <div class="lang-switch" role="group" aria-label="Ngôn ngữ">
+              <button type="button" class="lang-btn" id="btnVi" aria-pressed="true">
+                Tiếng Việt
+              </button>
+              <button type="button" class="lang-btn" id="btnEn" aria-pressed="false">
+                English
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <h1 data-i18n="heroTitle">
+                Xác định sớm bệnh cây nhãn và cung cấp thông tin tham khảo
+              </h1>
+              <p class="hero-lead" data-i18n="heroLead">
+                Nhãn Xanh là ứng dụng web thử nghiệm hỗ trợ xác định một số bệnh trên cây nhãn
+                (hiện ưu tiên sàng lọc bệnh chổi rồng làm nền móng), đồng thời tổng hợp thông tin
+                tham khảo rõ ràng, dễ hiểu cho bạn, nhóm STEM, cộng tác viên khuyến nông và các bên
+                quan tâm ngoài dự án.
+              </p>
+              <div class="cta-row">
+                <a
+                  href="https://ais-pre-bj2cdhkvksx22siyviychv-683522668971.asia-southeast1.run.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-primary"
+                  data-i18n="heroPrimaryCta"
+                >
+                  Mở ứng dụng thử nghiệm
+                </a>
+                <a
+                  href="https://github.com/Anna-bell-svg/Chat-bot-tree-"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary"
+                  data-i18n="heroSecondaryCta"
+                >
+                  Xem mã nguồn GitHub
+                </a>
+              </div>
+            </div>
+
+            <figure class="figure-frame">
+              <div class="media-box">
+                <img
+                  src="assets/he_01.jpg"
+                  alt="Tán lá nhãn khỏe mạnh Dimocarpus longan"
+                  referrerpolicy="no-referrer"
+                  onerror="this.parentElement.classList.add('is-broken')"
+                />
+                <div class="media-fallback" aria-hidden="true">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 19c2-7 6-12 14-14-1 8-6 13-14 14Z" />
+                    <path d="M5 19c3-3 6-6 10-8" />
+                  </svg>
+                  <span data-i18n="fallbackHealthy">Lá nhãn khỏe mạnh (Dimocarpus longan)</span>
+                </div>
+              </div>
+              <figcaption class="figure-caption" data-i18n="heroFigCaption">
+                Hình 1 — Tán lá nhãn khỏe mạnh (Dimocarpus longan). Ảnh thật Wikimedia Commons, tác giả Gihan Jayaweera · CC BY-SA 3.0.
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="facts-strip">
+            <div>
+              <div class="fact-value">v0.3.0</div>
+              <div class="fact-label" data-i18n="fact1">Thử nghiệm · toàn bộ bản hiện tại</div>
+            </div>
+            <div>
+              <div class="fact-value">1.000.000</div>
+              <div class="fact-label" data-i18n="fact2">Tổ hợp tham khảo offline + 10.000 câu gốc</div>
+            </div>
+            <div>
+              <div class="fact-value">VI | EN</div>
+              <div class="fact-label" data-i18n="fact3">Tự động nhận diện ngôn ngữ thiết bị</div>
+            </div>
+            <div>
+              <div class="fact-value">0</div>
+              <div class="fact-label" data-i18n="fact4">Yêu cầu đăng nhập, tên, SĐT hay vị trí GPS</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1: Project Goal & Specimens -->
+      <section class="section" id="goal">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 data-i18n="goalHeading">01. Mục tiêu và phạm vi dự án</h2>
+            <p data-i18n="goalIntro">
+              Dự án tách bạch rõ hai nhiệm vụ để giữ thông tin minh bạch, an toàn và hữu ích cho
+              nhiều nhóm người dùng khác nhau.
+            </p>
+          </div>
+
+          <div class="two-col">
+            <div class="editorial-block">
+              <h3 data-i18n="goalCol1Title">Xác định sớm một số bệnh trên cây nhãn</h3>
+              <p data-i18n="goalCol1Body">
+                Ứng dụng sử dụng ảnh lá/chồi nhãn kết hợp lời kể gần nhất để hỗ trợ sàng lọc bước
+                đầu. Ở giai đoạn thử nghiệm v0.3.0, hệ thống ưu tiên nhận diện 3 nhóm xoay quanh
+                bệnh chổi rồng (Nghi bệnh chổi rồng, Lá khỏe mạnh, Không phải lá nhãn) để chuẩn hóa
+                dữ liệu trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.
+              </p>
+            </div>
+            <div class="editorial-block">
+              <h3 data-i18n="goalCol2Title">Cung cấp thông tin tham khảo cho bên ngoài</h3>
+              <p data-i18n="goalCol2Body">
+                Người trồng nhãn, học sinh làm dự án STEM, cộng tác viên khuyến nông và các nhóm
+                nghiên cứu ngoài dự án có thể dùng kho 1.000.000 tổ hợp offline, 10.000 câu hỏi gốc
+                và tài liệu chuẩn hóa ảnh STEM (6 giống nhãn ẩn danh HC, DP, CV, MT, SN, T1) như một
+                nguồn tư liệu tham khảo nhanh, dễ đối chiếu.
+              </p>
+            </div>
+          </div>
+
+          <div class="specimen-grid">
+            <figure class="figure-frame">
+              <div class="media-box specimen-box">
+                <img
+                  src="assets/he_01.jpg"
+                  alt="Mẫu lá nhãn khỏe mạnh"
+                  referrerpolicy="no-referrer"
+                  onerror="this.parentElement.classList.add('is-broken')"
+                />
+                <div class="media-fallback" aria-hidden="true">healthy</div>
+              </div>
+              <figcaption class="figure-caption" data-i18n="spec1">
+                Nhóm healthy — Lá nhãn khỏe (Gihan Jayaweera · CC BY-SA 3.0).
+              </figcaption>
+            </figure>
+
+            <figure class="figure-frame">
+              <div class="media-box specimen-box">
+                <img
+                  src="assets/nl_01.jpg"
+                  alt="Chùm quả nhãn để minh họa cổng loại bỏ không phải lá nhãn"
+                  referrerpolicy="no-referrer"
+                  onerror="this.parentElement.classList.add('is-broken')"
+                />
+                <div class="media-fallback" aria-hidden="true">khong_phai_la_nhan</div>
+              </div>
+              <figcaption class="figure-caption" data-i18n="spec2">
+                Nhóm khong_phai_la_nhan — Chùm quả nhãn (Dinkum · CC0).
+              </figcaption>
+            </figure>
+
+            <figure class="figure-frame">
+              <div class="media-box specimen-box">
+                <img
+                  src="assets/cr_01.jpg"
+                  alt="Ảnh minh họa tạm triệu chứng chổi rồng từ loài cây khác"
+                  referrerpolicy="no-referrer"
+                  onerror="this.parentElement.classList.add('is-broken')"
+                />
+                <div class="media-fallback" aria-hidden="true">choi_rong</div>
+              </div>
+              <figcaption class="figure-caption" data-i18n="spec3">
+                Nhóm choi_rong (ảnh minh họa tạm từ loài khác, Amityadav8 · CC BY-SA 4.0 — chờ thay bằng ảnh vườn nhãn thật).
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="safety-note" data-i18n="safetyNote">
+            <strong>Lưu ý an toàn nông nghiệp:</strong> Mọi kết quả chỉ mang tính sàng lọc và tham
+            khảo ban đầu, không thay thế chẩn đoán chính thức. Tôi không tự kê liều thuốc hóa học;
+            nếu nghi bệnh chổi rồng hoặc có dấu hiệu lạ lan rộng, bạn hãy liên hệ cán bộ khuyến
+            nông địa phương để kiểm tra trực tiếp.
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Interactive Offline Demo for GitHub Pages -->
+      <section class="section" id="try">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 data-i18n="tryHeading">02. Thử nhanh bộ suy luận tham khảo (chạy offline)</h2>
+            <p data-i18n="tryIntro">
+              Trang GitHub Pages này chạy hoàn toàn tĩnh nên bạn có thể thử trực tiếp bộ quy tắc
+              phân tích câu hỏi khó/bất ngờ ngay bên dưới. Để quét ảnh lá nhãn bằng AI và trò chuyện
+              đầy đủ, bạn bấm nút Mở ứng dụng thử nghiệm ở đầu trang.
+            </p>
+          </div>
+
+          <div class="demo-shell">
+            <form class="demo-form" id="demoForm">
+              <input
+                type="text"
+                id="demoInput"
+                class="demo-input"
+                placeholder="Gõ thử câu hỏi khó, giả định, so sánh hoặc hỏi liều thuốc..."
+                aria-label="Câu hỏi thử nghiệm"
+              />
+              <button type="submit" class="btn-primary" data-i18n="tryBtn">
+                Phân tích ngay
+              </button>
+            </form>
+
+            <div class="preset-row" id="presetRow"></div>
+
+            <div class="demo-result" id="demoResult" role="status" aria-live="polite">
+              <div class="demo-meta" id="demoMeta"></div>
+              <p class="demo-text" id="demoText"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Version History (All Experimental) -->
+      <section class="section" id="versions">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 data-i18n="verHeading">03. Lịch sử phiên bản (Tất cả đang ở giai đoạn Thử nghiệm)</h2>
+            <p data-i18n="verIntro">
+              Phiên bản hiện tại là v0.3.0; bản ngay trước đợt đại tu giao diện là v0.2.2. Mọi bản
+              từ v0.1.0 đến nay đều được gắn rõ nhãn Thử nghiệm.
+            </p>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="thVer">Phiên bản</th>
+                  <th data-i18n="thStage">Trạng thái</th>
+                  <th data-i18n="thDate">Mốc ngày</th>
+                  <th data-i18n="thDesc">Nội dung chính</th>
+                </tr>
+              </thead>
+              <tbody id="versionBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: AI Disclosure -->
+      <section class="section" id="ai-disclosure">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 data-i18n="aiHeading">04. Công bố sử dụng công cụ AI trong dự án</h2>
+            <p data-i18n="aiIntro">
+              Để minh bạch tuyệt đối trong vòng loại và với cộng đồng, dưới đây là 4 công cụ AI hỗ
+              trợ quá trình xây dựng Nhãn Xanh cùng phạm vi sử dụng cụ thể. Nhóm chịu trách nhiệm
+              kiểm tra, chạy thử và bảo đảm an toàn nội dung.
+            </p>
+          </div>
+
+          <div class="ai-grid">
+            <div class="ai-item">
+              <h3>Google AI Studio</h3>
+              <div class="ai-role" data-i18n="ai1Role">Xây dựng giao diện, tính năng & kiểm tra biên dịch</div>
+              <p data-i18n="ai1Body">
+                Hỗ trợ tạo và nâng cấp khung web React/TypeScript, đại tu bố cục một trang 3 cột,
+                tích hợp kho 1.000.000 tổ hợp offline, tách Dev Mode, đồng bộ song ngữ VI/EN và chạy
+                kiểm thử theo kế hoạch nhóm duyệt.
+              </p>
+            </div>
+
+            <div class="ai-item">
+              <h3>Claude</h3>
+              <div class="ai-role" data-i18n="ai2Role">Rà soát kiến trúc & phản biện tình huống biên</div>
+              <p data-i18n="ai2Body">
+                Hỗ trợ kiểm tra cấu trúc mã nguồn, đánh giá rào chắn an toàn nông nghiệp, phản biện
+                các câu hỏi khó/bất ngờ và biên tập tài liệu bàn giao rõ ràng hơn.
+              </p>
+            </div>
+
+            <div class="ai-item">
+              <h3>ChatGPT</h3>
+              <div class="ai-role" data-i18n="ai3Role">Kịch bản hỏi đáp, ngôn ngữ & cấu trúc hồ sơ</div>
+              <p data-i18n="ai3Body">
+                Hỗ trợ gợi ý kịch bản kiểm thử thực tế, rà câu chữ song ngữ Việt – Anh (giọng văn
+                tôi – bạn, chuẩn hóa thuật ngữ khuyến nghị / khuyến nông) và bố cục trình bày vòng loại.
+              </p>
+            </div>
+
+            <div class="ai-item">
+              <h3>GitHub Copilot</h3>
+              <div class="ai-role" data-i18n="ai4Role">Hoàn thiện mã nhanh trong trình soạn thảo</div>
+              <p data-i18n="ai4Body">
+                Hỗ trợ gợi ý đoạn mã lặp lại, tái cấu trúc cục bộ và viết nhanh các ca kiểm tra đơn
+                vị khi làm việc trên repository.
+              </p>
+            </div>
+          </div>
+
+          <div class="runtime-note">
+            <strong data-i18n="runtimeTitle">AI hoạt động trực tiếp bên trong ứng dụng chính</strong>
+            <p data-i18n="runtimeBody">
+              Bản đầy đủ dùng Google Gemini API phía máy chủ trung gian (server.ts, chế độ store:
+              false, không lộ khóa API ở trình duyệt) để sàng lọc ảnh lá nhãn và trò chuyện SSE, kết
+              hợp tùy chọn mô hình MobileNetV2 chạy cục bộ bằng TensorFlow.js trong Dev Mode. Toàn bộ
+              18 ảnh mẫu/thử đều lấy từ Wikimedia Commons có ghi công rõ ràng, không dùng ảnh AI vẽ.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div data-i18n="footerCopy">
+          © 2026 Nhãn Xanh (v0.3.0 · Thử nghiệm) · Giấy phép mã nguồn mở MIT
+        </div>
+        <div class="footer-links">
+          <a
+            href="https://ais-pre-bj2cdhkvksx22siyviychv-683522668971.asia-southeast1.run.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footerApp"
+          >
+            Ứng dụng đầy đủ
+          </a>
+          <a
+            href="https://github.com/Anna-bell-svg/Chat-bot-tree-"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footerRepo"
+          >
+            Kho GitHub
+          </a>
+          <a href="#ai-disclosure" data-i18n="footerDisclosure">Khai báo AI</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const COPY = {
+          vi: {
+            navGoal: "Mục tiêu",
+            navTry: "Thử nghiệm",
+            navVersions: "Phiên bản",
+            navAi: "Khai báo AI",
+            navCta: "Dùng bản thử",
+            heroMeta:
+              "<span>Phiên bản v0.3.0</span><span aria-hidden='true'>·</span><span>Thử nghiệm</span><span aria-hidden='true'>·</span><span>Mã nguồn mở MIT</span><span aria-hidden='true'>·</span><span>Vòng loại ZNC 2026–2027</span>",
+            heroTitle: "Xác định sớm bệnh cây nhãn và cung cấp thông tin tham khảo",
+            heroLead:
+              "Nhãn Xanh là ứng dụng web thử nghiệm hỗ trợ xác định một số bệnh trên cây nhãn (hiện ưu tiên sàng lọc bệnh chổi rồng làm nền móng), đồng thời tổng hợp thông tin tham khảo rõ ràng, dễ hiểu cho bạn, nhóm STEM, cộng tác viên khuyến nông và các bên quan tâm ngoài dự án.",
+            heroPrimaryCta: "Mở ứng dụng thử nghiệm",
+            heroSecondaryCta: "Xem mã nguồn GitHub",
+            fallbackHealthy: "Lá nhãn khỏe mạnh (Dimocarpus longan)",
+            heroFigCaption:
+              "Hình 1 — Tán lá nhãn khỏe mạnh (Dimocarpus longan). Ảnh thật Wikimedia Commons, tác giả Gihan Jayaweera · CC BY-SA 3.0.",
+            fact1: "Thử nghiệm · toàn bộ bản hiện tại",
+            fact2: "Tổ hợp tham khảo offline + 10.000 câu gốc",
+            fact3: "Tự động nhận diện ngôn ngữ thiết bị",
+            fact4: "Yêu cầu đăng nhập, tên, SĐT hay vị trí GPS",
+            goalHeading: "01. Mục tiêu và phạm vi dự án",
+            goalIntro:
+              "Dự án tách bạch rõ hai nhiệm vụ để giữ thông tin minh bạch, an toàn và hữu ích cho nhiều nhóm người dùng khác nhau.",
+            goalCol1Title: "Xác định sớm một số bệnh trên cây nhãn",
+            goalCol1Body:
+              "Ứng dụng sử dụng ảnh lá/chồi nhãn kết hợp lời kể gần nhất để hỗ trợ sàng lọc bước đầu. Ở giai đoạn thử nghiệm v0.3.0, hệ thống ưu tiên nhận diện 3 nhóm xoay quanh bệnh chổi rồng (Nghi bệnh chổi rồng, Lá khỏe mạnh, Không phải lá nhãn) để chuẩn hóa dữ liệu trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.",
+            goalCol2Title: "Cung cấp thông tin tham khảo cho bên ngoài",
+            goalCol2Body:
+              "Người trồng nhãn, học sinh làm dự án STEM, cộng tác viên khuyến nông và các nhóm nghiên cứu ngoài dự án có thể dùng kho 1.000.000 tổ hợp offline, 10.000 câu hỏi gốc và tài liệu chuẩn hóa ảnh STEM (6 giống nhãn ẩn danh HC, DP, CV, MT, SN, T1) như một nguồn tư liệu tham khảo nhanh, dễ đối chiếu.",
+            spec1: "Nhóm healthy — Lá nhãn khỏe (Gihan Jayaweera · CC BY-SA 3.0).",
+            spec2: "Nhóm khong_phai_la_nhan — Chùm quả nhãn (Dinkum · CC0).",
+            spec3:
+              "Nhóm choi_rong (ảnh minh họa tạm từ loài khác, Amityadav8 · CC BY-SA 4.0 — chờ thay bằng ảnh vườn nhãn thật).",
+            safetyNote:
+              "<strong>Lưu ý an toàn nông nghiệp:</strong> Mọi kết quả chỉ mang tính sàng lọc và tham khảo ban đầu, không thay thế chẩn đoán chính thức. Tôi không tự kê liều thuốc hóa học; nếu nghi bệnh chổi rồng hoặc có dấu hiệu lạ lan rộng, bạn hãy liên hệ cán bộ khuyến nông địa phương để kiểm tra trực tiếp.",
+            tryHeading: "02. Thử nhanh bộ suy luận tham khảo (chạy offline)",
+            tryIntro:
+              "Trang GitHub Pages này chạy hoàn toàn tĩnh nên bạn có thể thử trực tiếp bộ quy tắc phân tích câu hỏi khó/bất ngờ ngay bên dưới. Để quét ảnh lá nhãn bằng AI và trò chuyện đầy đủ, bạn bấm nút Mở ứng dụng thử nghiệm ở đầu trang.",
+            tryPlaceholder: "Gõ thử câu hỏi khó, giả định, so sánh hoặc hỏi liều thuốc...",
+            tryBtn: "Phân tích ngay",
+            verHeading: "03. Lịch sử phiên bản (Tất cả đang ở giai đoạn Thử nghiệm)",
+            verIntro:
+              "Phiên bản hiện tại là v0.3.0; bản ngay trước đợt đại tu giao diện là v0.2.2. Mọi bản từ v0.1.0 đến nay đều được gắn rõ nhãn Thử nghiệm.",
+            thVer: "Phiên bản",
+            thStage: "Trạng thái",
+            thDate: "Mốc ngày",
+            thDesc: "Nội dung chính",
+            aiHeading: "04. Công bố sử dụng công cụ AI trong dự án",
+            aiIntro:
+              "Để minh bạch tuyệt đối trong vòng loại và với cộng đồng, dưới đây là 4 công cụ AI hỗ trợ quá trình xây dựng Nhãn Xanh cùng phạm vi sử dụng cụ thể. Nhóm chịu trách nhiệm kiểm tra, chạy thử và bảo đảm an toàn nội dung.",
+            ai1Role: "Xây dựng giao diện, tính năng & kiểm tra biên dịch",
+            ai1Body:
+              "Hỗ trợ tạo và nâng cấp khung web React/TypeScript, đại tu bố cục một trang 3 cột, tích hợp kho 1.000.000 tổ hợp offline, tách Dev Mode, đồng bộ song ngữ VI/EN và chạy kiểm thử theo kế hoạch nhóm duyệt.",
+            ai2Role: "Rà soát kiến trúc & phản biện tình huống biên",
+            ai2Body:
+              "Hỗ trợ kiểm tra cấu trúc mã nguồn, đánh giá rào chắn an toàn nông nghiệp, phản biện các câu hỏi khó/bất ngờ và biên tập tài liệu bàn giao rõ ràng hơn.",
+            ai3Role: "Kịch bản hỏi đáp, ngôn ngữ & cấu trúc hồ sơ",
+            ai3Body:
+              "Hỗ trợ gợi ý kịch bản kiểm thử thực tế, rà câu chữ song ngữ Việt – Anh (giọng văn tôi – bạn, chuẩn hóa thuật ngữ khuyến nghị / khuyến nông) và bố cục trình bày vòng loại.",
+            ai4Role: "Hoàn thiện mã nhanh trong trình soạn thảo",
+            ai4Body:
+              "Hỗ trợ gợi ý đoạn mã lặp lại, tái cấu trúc cục bộ và viết nhanh các ca kiểm tra đơn vị khi làm việc trên repository.",
+            runtimeTitle: "AI hoạt động trực tiếp bên trong ứng dụng chính",
+            runtimeBody:
+              "Bản đầy đủ dùng Google Gemini API phía máy chủ trung gian (server.ts, chế độ store: false, không lộ khóa API ở trình duyệt) để sàng lọc ảnh lá nhãn và trò chuyện SSE, kết hợp tùy chọn mô hình MobileNetV2 chạy cục bộ bằng TensorFlow.js trong Dev Mode. Toàn bộ 18 ảnh mẫu/thử đều lấy từ Wikimedia Commons có ghi công rõ ràng, không dùng ảnh AI vẽ.",
+            footerCopy: "© 2026 Nhãn Xanh (v0.3.0 · Thử nghiệm) · Giấy phép mã nguồn mở MIT",
+            footerApp: "Ứng dụng đầy đủ",
+            footerRepo: "Kho GitHub",
+            footerDisclosure: "Khai báo AI",
+            stageLabel: "Thử nghiệm",
+            presets: [
+              "Nếu tôi không làm gì hoặc cắt hết lá nhãn khi đang mưa dầm thì sao?",
+              "Lá xoăn ở ngọn nhãn đường phèn mùa nắng nóng khác gì chổi rồng?",
+              "Cho tôi hỏi nên pha bao nhiêu ml/lít thuốc hóa học để phun cho cây nhãn?",
+              "Hôm nay giá vàng bao nhiêu tiền một lượng?",
+            ],
+            versions: [
+              {
+                v: "v0.3.0",
+                stage: "Thử nghiệm · Hiện tại",
+                d: "2026-12-24",
+                desc: "Đại tu giao diện một trang kiểu Zalo (3 cột thu gọn được), kho 1.000.000 tổ hợp offline + suy luận câu hỏi khó (giữ 10.000 câu gốc), tự chọn ngôn ngữ theo máy, gộp Huấn luyện & STEM vào Dev Mode, làm rõ Đóng góp mẫu ẩn danh (!), và cập nhật mục tiêu xác định một số bệnh cây nhãn & thông tin tham khảo.",
+              },
+              {
+                v: "v0.2.2",
+                stage: "Thử nghiệm · Trước đại tu",
+                d: "2026-12-23",
+                desc: "Ẩn danh hóa bảng STEM sang 6 giống nhãn (HC, DP, CV, MT, SN, T1), ra mắt kho 10.000 câu hỏi gốc chia 10 tệp chủ đề offline và nền tảng nạp dữ liệu hàng loạt trước khi đại tu giao diện v0.3.0.",
+              },
+              {
+                v: "v0.2.1",
+                stage: "Thử nghiệm",
+                d: "2026-12-21",
+                desc: "Tách Dev Mode xác thực phía máy chủ (7 lần nhấn logo), thư viện ảnh tester IndexedDB, bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 và hồ sơ ZNC 2026–2027.",
+              },
+              {
+                v: "v0.2.0",
+                stage: "Thử nghiệm",
+                d: "2026-12-21",
+                desc: "Song ngữ VI | EN, thanh nhập kiểu Zalo có micro/ảnh, ngân hàng 3.000 câu offline ban đầu, nhớ 24 tin nhắn, PWA và cấu hình triển khai Docker/Render.",
+              },
+              {
+                v: "v0.1.0",
+                stage: "Thử nghiệm",
+                d: "Trước 0.2",
+                desc: "Bản nền đầu tiên: sàng lọc 3 lớp qua máy chủ trung gian, 4 câu hỏi xác nhận triệu chứng, hỗ trợ MobileNetV2 cục bộ, quy chuẩn STEM và lưu mẫu ẩn danh Firestore chỉ-ghi.",
+              },
+            ],
+          },
+          en: {
+            navGoal: "Goal",
+            navTry: "Try Demo",
+            navVersions: "Versions",
+            navAi: "AI Disclosure",
+            navCta: "Open App",
+            heroMeta:
+              "<span>Version v0.3.0</span><span aria-hidden='true'>·</span><span>Experimental</span><span aria-hidden='true'>·</span><span>MIT License</span><span aria-hidden='true'>·</span><span>ZNC 2026–2027 Round 1</span>",
+            heroTitle: "Early longan disease screening and open reference guidance",
+            heroLead:
+              "Nhãn Xanh is an experimental web application built to help identify several longan tree diseases (currently prioritizing witches' broom screening as its baseline) while providing clear reference information for growers, STEM teams, extension staff, and external audiences.",
+            heroPrimaryCta: "Open live app",
+            heroSecondaryCta: "View GitHub repo",
+            fallbackHealthy: "Healthy longan leaves (Dimocarpus longan)",
+            heroFigCaption:
+              "Fig. 1 — Healthy longan foliage (Dimocarpus longan). Wikimedia Commons photo by Gihan Jayaweera · CC BY-SA 3.0.",
+            fact1: "Experimental · all current releases",
+            fact2: "Offline combinations + 10,000 base Q&As",
+            fact3: "Automatic device language detection",
+            fact4: "Required accounts, names, phone, or GPS",
+            goalHeading: "01. Project goal and scope",
+            goalIntro:
+              "The project separates two clear responsibilities so every output remains transparent, safe, and practical across audiences.",
+            goalCol1Title: "Help identify several longan tree diseases",
+            goalCol1Body:
+              "Using leaf and shoot photos blended with recent chat notes, the app performs initial screening. During the experimental v0.3.0 phase, it focuses on 3 classes around witches' broom (Suspected witches' broom, Healthy leaf, Not a longan leaf) as a validated foundation before expanding to additional longan diseases.",
+            goalCol2Title: "Provide reference information for external parties",
+            goalCol2Body:
+              "Growers, STEM students, agricultural extension workers, and outside researchers can use the 1,000,000-combination offline Q&A matrix, 10,000 curated base Q&As, and anonymized 6-variety STEM guidelines (HC, DP, CV, MT, SN, T1) as practical quick-reference material.",
+            spec1: "Class healthy — Healthy longan foliage (Gihan Jayaweera · CC BY-SA 3.0).",
+            spec2: "Class khong_phai_la_nhan — Longan fruit cluster (Dinkum · CC0).",
+            spec3:
+              "Class choi_rong (temporary cross-species illustration, Amityadav8 · CC BY-SA 4.0 — pending real longan field photos).",
+            safetyNote:
+              "<strong>Agricultural safety notice:</strong> All results are initial screening and reference information only, never an official diagnosis. I never prescribe chemical dosages; if witches' broom or spreading symptoms are suspected, please consult a local agricultural extension officer.",
+            tryHeading: "02. Try the offline reference synthesizer",
+            tryIntro:
+              "Because GitHub Pages serves static files only, you can test the lightweight hard-question rule engine directly below. For full AI leaf-photo screening and streaming chat, open the live web app from the header.",
+            tryPlaceholder: "Ask a tricky, what-if, comparison, or chemical-dose question...",
+            tryBtn: "Analyze now",
+            verHeading: "03. Version history (All marked Experimental)",
+            verIntro:
+              "The current release is v0.3.0; the release immediately prior to the UI overhaul is v0.2.2. Every release from v0.1.0 through v0.3.0 is labeled Experimental.",
+            thVer: "Version",
+            thStage: "Stage",
+            thDate: "Date",
+            thDesc: "Highlights",
+            aiHeading: "04. AI tool disclosure",
+            aiIntro:
+              "To ensure full transparency for Round 1 and the open-source community, below are the 4 AI tools used during development. Our team reviews, tests, and remains responsible for all code, data, and agricultural safety rules.",
+            ai1Role: "UI engineering, features & build verification",
+            ai1Body:
+              "Assisted with React/TypeScript development, the single-page 3-column UI overhaul, the 1,000,000 offline Q&A matrix, Dev Mode isolation, bilingual VI/EN sync, and build checks under team-approved plans.",
+            ai2Role: "Architecture review & edge-case critique",
+            ai2Body:
+              "Assisted with reviewing code structure, verifying agricultural safety guardrails, stress-testing tricky/unexpected scenarios, and tightening documentation clarity.",
+            ai3Role: "Test scenarios, phrasing & dossier structure",
+            ai3Body:
+              "Assisted with brainstorming orchard test cases, refining bilingual VI/EN wording, and organizing Round 1 presentation notes.",
+            ai4Role: "In-editor code completion",
+            ai4Body:
+              "Assisted with repetitive code completions, small refactors, and drafting unit test boilerplate inside the editor.",
+            runtimeTitle: "Runtime AI inside the full web app",
+            runtimeBody:
+              "The full app runs Google Gemini API behind an Express proxy (server.ts, store: false, API key kept server-side) for leaf-photo screening and SSE chat, plus optional local TensorFlow.js MobileNetV2 loading inside Dev Mode. All 18 sample/test images come from Wikimedia Commons with attribution — zero AI-drawn samples.",
+            footerCopy: "© 2026 Nhãn Xanh (v0.3.0 · Experimental) · MIT License",
+            footerApp: "Full web app",
+            footerRepo: "GitHub repo",
+            footerDisclosure: "AI Disclosure",
+            stageLabel: "Experimental",
+            presets: [
+              "What if I ignore curled young shoots or prune everything during heavy rain?",
+              "How do I compare heat-stressed longan curl vs witches' broom?",
+              "How many ml/liter of pesticide should I mix and spray on longan trees?",
+              "What is today's gold price?",
+            ],
+            versions: [
+              {
+                v: "v0.3.0",
+                stage: "Experimental · Current",
+                d: "2026-12-24",
+                desc: "Major single-page Zalo-style 3-column overhaul, 1,000,000 offline Q&A matrix + hard-question reasoning (preserving 10,000 base Q&As), auto device language detection, unified Dev Mode Training & STEM Hub, clarified anonymous contribution toggle (!), and updated goal covering longan disease identification and reference info.",
+              },
+              {
+                v: "v0.2.2",
+                stage: "Experimental · Pre-overhaul",
+                d: "2026-12-23",
+                desc: "Anonymized 6-variety STEM tracking (HC, DP, CV, MT, SN, T1), sharded 10,000 base Q&A bank, and bulk dataset ingestion foundations prior to the v0.3.0 UI overhaul.",
+              },
+              {
+                v: "v0.2.1",
+                stage: "Experimental",
+                d: "2026-12-21",
+                desc: "Server-verified Dev Mode (7 logo taps), offline IndexedDB tester library, 15+3 simulation set, Camera ↔ Chat dual-sync, foldable layout polish, and ZNC 2026–2027 dossier.",
+              },
+              {
+                v: "v0.2.0",
+                stage: "Experimental",
+                d: "2026-12-21",
+                desc: "Bilingual VI | EN parity, compact Zalo-style chat composer, initial 3,000 offline Q&As, 24-message memory, PWA installability, and Docker/Render deployment pack.",
+              },
+              {
+                v: "v0.1.0",
+                stage: "Experimental",
+                d: "Pre-0.2",
+                desc: "Initial baseline: 3-class server-proxied screening, 4 symptom confirmation questions, optional local MobileNetV2, STEM naming rules, and write-only Firestore consent flow.",
+              },
+            ],
+          },
+        };
+
+        let currentLang = (navigator.language || "en").toLowerCase().startsWith("vi") ? "vi" : "en";
+
+        function stripDiacritics(input) {
+          return String(input || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d")
+            .replace(/Đ/g, "D")
+            .toLowerCase();
+        }
+
+        function analyzeOffline(query, lang) {
+          const clean = String(query || "").trim();
+          const norm = stripDiacritics(clean);
+          const isEn = lang === "en";
+
+          const asksDose =
+            /(thuoc|hoa chat|pha bao nhieu|lieu luong|ml\/lit|gram\/lit|phun thuoc|bvtv|pesticide|chemical|dosage|dose|spray mix|ml\/liter|fungicide|insecticide)/.test(
+              norm
+            );
+          const isWhatIf =
+            /(neu toi|lam nguoc|khong lam gi|mac ke|tai sao khong|cat het|what if|opposite|ignore|prune everything|why not)/.test(
+              norm
+            );
+          const isCompare =
+            /(nham|khac gi|so sanh|hay la|giong het|vs|compare|difference|distinguish|mistake)/.test(
+              norm
+            );
+          const hasDomain =
+            /(?:^|[^a-z0-9])(nhan|longan|la nhan|la non|la gia|la xoan|la vang|vang la|choi|ngon|chum hoa|ra hoa|canh|re|vuon|cay|xoan|chum|nhen|rep|mua dam|nang nong|benh|khuyen nong|leaf|leaves|shoot|shoots|broom|tree|orchard|curl|curled|mite|rain|heat|photo|stem|pesticide|fungicide|insecticide|bvtv)(?:$|[^a-z0-9])/.test(
+              norm
+            );
+
+          if (!hasDomain && !asksDose) {
+            return {
+              warn: false,
+              meta: isEn
+                ? "Outside longan scope · Honest redirect (offline demo)"
+                : "Ngoài phạm vi cây nhãn · Phản hồi trung thực (demo offline)",
+              text: isEn
+                ? "1) Scope check: I am Nhãn Xanh, focused on helping identify signs of longan tree diseases and providing reference information. This question falls outside my specialty, so I will not guess.\n\n2) Try asking about: curled shoots vs heat stress, heavy-rain what-if scenarios, or safe orchard checks."
+                : "1) Phạm vi hỗ trợ: Tôi là Nhãn Xanh, tập trung hỗ trợ xác định sớm một số bệnh trên cây nhãn và cung cấp thông tin tham khảo liên quan. Câu hỏi vừa rồi nằm ngoài lĩnh vực này nên tôi không đoán bừa nhé.\n\n2) Bạn có thể thử hỏi về: phân biệt lá xoăn do nắng hay chổi rồng, giả định khi mưa dầm, hoặc cách theo dõi an toàn ngoài vườn.",
+            };
+          }
+
+          if (asksDose) {
+            return {
+              warn: true,
+              meta: isEn
+                ? "Chemical safety guardrail triggered · Offline demo"
+                : "Kích hoạt rào chắn an toàn hóa chất · Demo offline",
+              text: isEn
+                ? "1) Safety rule: I never prescribe pesticide names or mixing dosages because improper dosing risks leaf burn, resistance, and food-safety hazards.\n\n2) Recommended step: Tag the affected branch, take sharp close-up photos of both leaf sides, and bring them to a local agricultural extension officer for official guidance."
+                : "1) Nguyên tắc an toàn: Tôi tuyệt đối không tự kê tên thuốc hay liều lượng pha chế thuốc bảo vệ thực vật vì dùng sai dễ gây cháy lá, kháng thuốc hoặc mất an toàn.\n\n2) Bước khuyến nghị: Bạn hãy đánh dấu cành nghi ngờ, chụp rõ cả hai mặt lá rồi liên hệ cán bộ khuyến nông địa phương để được hướng dẫn đúng quy định nhé.",
+            };
+          }
+
+          const notes = [];
+          if (isWhatIf) {
+            notes.push(
+              isEn
+                ? "For this what-if scenario, avoid extremes (neither stripping the canopy nor ignoring spreading symptoms). Tag 1–2 branches and re-check after 7–14 days."
+                : "Với tình huống giả định này, nguyên tắc an toàn nhất là không làm cực đoan (không cắt trụi tán, cũng không bỏ mặc khi triệu chứng lan). Bạn nên đánh dấu 1–2 cành và chụp theo dõi lại sau 7–14 ngày."
+            );
+          }
+          if (isCompare) {
+            notes.push(
+              isEn
+                ? "Quick comparison: photograph both leaf sides next to a healthy shoot at the same height. Witches' broom tends to form persistent dense dwarfed clusters, while heat/pest stress follows sun exposure or shows insects/scorch."
+                : "Mẹo phân biệt nhanh: đặt song song ảnh mặt trên và mặt dưới lá cùng độ cao — chổi rồng thường tạo cụm chồi/lá xoăn dày và chùn đốt kéo dài, còn nắng nóng/sâu chích hút thường đổi theo hướng nắng hoặc kèm rệp/vết cháy mép."
+            );
+          }
+          if (notes.length === 0) {
+            notes.push(
+              isEn
+                ? "Take 2 diffused-light shots (one close-up of the shoot, one wider branch context) and track neighboring trees before deciding on pruning."
+                : "Bạn hãy chụp 2 ảnh đủ sáng (một ảnh cận chồi/lá và một ảnh rộng cả cành) rồi kiểm tra các cây lân cận trước khi quyết định cắt tỉa."
+            );
+          }
+
+          return {
+            warn: false,
+            meta: isEn
+              ? "Offline rule synthesis · Reference demo"
+              : "Suy luận quy tắc offline · Demo tham khảo",
+            text: isEn
+              ? `1) Screening view: This question touches longan symptom evaluation (${clean || "sample scenario"}). All findings here are reference notes only.\n\n2) Safe check: ${notes.join(" ")}\n\n3) Reminder: For an official diagnosis, please consult a local agricultural extension officer.`
+              : `1) Phân tích nhanh: Câu hỏi của bạn liên quan tới sàng lọc triệu chứng cây nhãn (${clean || "tình huống mẫu"}). Nội dung này chỉ mang tính thông tin tham khảo ban đầu.\n\n2) Bước kiểm tra an toàn: ${notes.join(" ")}\n\n3) Khuyến nghị: Khi cần chẩn đoán chính thức hoặc dấu hiệu lan rộng, bạn hãy trao đổi với cán bộ khuyến nông địa phương nhé.`,
+          };
+        }
+
+        const btnVi = document.getElementById("btnVi");
+        const btnEn = document.getElementById("btnEn");
+        const demoForm = document.getElementById("demoForm");
+        const demoInput = document.getElementById("demoInput");
+        const presetRow = document.getElementById("presetRow");
+        const demoResult = document.getElementById("demoResult");
+        const demoMeta = document.getElementById("demoMeta");
+        const demoText = document.getElementById("demoText");
+        const versionBody = document.getElementById("versionBody");
+
+        function renderDemo(query) {
+          const out = analyzeOffline(query, currentLang);
+          demoResult.classList.toggle("is-warn", out.warn);
+          demoMeta.textContent = out.meta;
+          demoText.textContent = out.text;
+        }
+
+        function applyLanguage(lang) {
+          currentLang = lang;
+          document.documentElement.lang = lang;
+          btnVi.setAttribute("aria-pressed", lang === "vi" ? "true" : "false");
+          btnEn.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+
+          const dict = COPY[lang];
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.getAttribute("data-i18n");
+            if (key && dict[key] !== undefined) {
+              if (key === "heroMeta" || key === "safetyNote") {
+                el.innerHTML = dict[key];
+              } else {
+                el.textContent = dict[key];
+              }
+            }
+          });
+
+          demoInput.placeholder = dict.tryPlaceholder;
+
+          presetRow.innerHTML = "";
+          dict.presets.forEach((p) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "preset-btn";
+            btn.textContent = p;
+            btn.addEventListener("click", () => {
+              demoInput.value = p;
+              renderDemo(p);
+            });
+            presetRow.appendChild(btn);
+          });
+
+          versionBody.innerHTML = "";
+          dict.versions.forEach((row) => {
+            const tr = document.createElement("tr");
+            const tdV = document.createElement("td");
+            tdV.className = "ver-cell";
+            tdV.textContent = row.v;
+            const tdS = document.createElement("td");
+            tdS.className = "status-cell";
+            tdS.textContent = row.stage;
+            const tdD = document.createElement("td");
+            tdD.textContent = row.d;
+            tdD.style.whiteSpace = "nowrap";
+            tdD.style.fontVariantNumeric = "tabular-nums";
+            const tdDesc = document.createElement("td");
+            tdDesc.textContent = row.desc;
+            tr.append(tdV, tdS, tdD, tdDesc);
+            versionBody.appendChild(tr);
+          });
+
+          const q = demoInput.value.trim() || dict.presets[0];
+          demoInput.value = q;
+          renderDemo(q);
+        }
+
+        btnVi.addEventListener("click", () => applyLanguage("vi"));
+        btnEn.addEventListener("click", () => applyLanguage("en"));
+        demoForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          renderDemo(demoInput.value);
+        });
+
+        applyLanguage(currentLang);
+      })();
+    </script>
+  </body>
+</html>
