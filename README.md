@@ -2,7 +2,7 @@
 
 Ứng dụng web mã nguồn mở (giấy phép **MIT**) với mục tiêu **hỗ trợ xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan*), đồng thời **cung cấp thông tin tham khảo** song ngữ **Việt – Anh (`VI | EN`)** cho bạn và các bên quan tâm ngoài dự án (người trồng nhãn, học sinh/nhóm STEM, cán bộ khuyến nông và đơn vị nghiên cứu).
 
-- **Trang web giới thiệu độc lập (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(bản tĩnh `v0.3.0 · Thử nghiệm`, có demo quy tắc offline và công bố 4 công cụ AI — xem [hướng dẫn bật 4 bước](#bật-trang-web-độc-lập-trên-github-pages-4-bước) bên dưới)*
+- **Trang web giới thiệu độc lập (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(trang giới thiệu thuần thông tin `v0.3.0 · Thử nghiệm`, không chạy AI tại đây, kèm công bố 4 công cụ AI — xem [hướng dẫn bật 4 bước](#bật-trang-web-độc-lập-trên-github-pages-4-bước) bên dưới)*
 
 > **Trạng thái & phạm vi hiện tại (Thử nghiệm):** Toàn bộ các phiên bản từ `v0.1.0` đến `v0.3.0` đều đang ở giai đoạn **Thử nghiệm**. Ở giai đoạn này, mô hình phân loại tập trung trước tiên vào **bệnh chổi rồng** (`choi_rong`, `healthy`, `khong_phai_la_nhan`) để kiểm chứng quy trình trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.
 >
@@ -36,7 +36,7 @@
 ### Nguồn ảnh mẫu thật & Hồ sơ dự thi
 Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình chính chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh `choi_rong` là ảnh minh họa tạm từ loài cây khác, cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức).
 
-- **Trang web giới thiệu độc lập cho Vòng Loại (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), kèm demo hỏi đáp offline và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot**)*
+- **Trang web giới thiệu độc lập cho Vòng Loại (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), chỉ giới thiệu mục tiêu, ảnh mẫu thật, lịch sử thử nghiệm và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot** — không chạy AI trực tiếp trên trang này)*
 - **Hồ sơ dự án Vòng Loại (Zenius National Championship 2026–2027 · Bảng A · THPT):** [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - **Bản khai báo hỗ trợ AI & bản quyền dữ liệu:** [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
@@ -44,7 +44,7 @@ Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên mà
 1. **Đồng bộ mã lên GitHub:** Nhấn nút **GitHub** (hoặc đẩy commit mới lên nhánh `main`) để bảo đảm thư mục `docs/` có đủ `index.html` và `assets/`.
 2. **Mở phần cài đặt Pages:** Trên kho `Anna-bell-svg/Chat-bot-tree-`, vào **Settings → Pages**. *(Gói GitHub miễn phí yêu cầu kho ở chế độ **Public** để bật Pages công khai; nếu kho đang Private, bạn đổi sang Public trong **Settings → General → Danger Zone** khi sẵn sàng.)*
 3. **Chọn nguồn phát hành:** Tại mục **Build and deployment**, chọn **Source: Deploy from a branch**, **Branch: `main`**, thư mục **`/docs`**, rồi bấm **Save**.
-4. **Kiểm tra sau khoảng 1 phút:** Truy cập [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) trên máy tính và điện thoại để thử đổi **VI | EN**, đặt câu hỏi offline và xem mục khai báo 4 công cụ AI.
+4. **Kiểm tra sau khoảng 1 phút:** Truy cập [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) trên máy tính và điện thoại để thử đổi **VI | EN**, xem ảnh mẫu thật, lịch sử phiên bản và mục khai báo 4 công cụ AI.
 
 ---
 
