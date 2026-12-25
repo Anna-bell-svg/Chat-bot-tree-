@@ -20,9 +20,8 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 | **Giấy phép** | Mã nguồn mở **MIT** (`LICENSE`) |
 | **Ngôn ngữ giao diện & AI** | Song ngữ đồng bộ **Tiếng Việt / English (`VI | EN`)** |
 | **Đăng nhập** | Không cần đăng nhập (không thu thập tên, SĐT, địa chỉ, GPS) |
-| **Link bản xem trước dev** | `https://ais-dev-bj2cdhkvksx22siyviychv-683522668971.asia-southeast1.run.app` |
-| **Link bản chia sẻ** | `https://ais-pre-bj2cdhkvksx22siyviychv-683522668971.asia-southeast1.run.app` |
-| **Kho GitHub** | `https://github.com/Anna-bell-svg/Chat-bot-tree-.git` *(hiện giữ **Private** đến gần ngày thi)* |
+| **Trang web độc lập (GitHub Pages)** | `https://anna-bell-svg.github.io/Chat-bot-tree-/` *(bật từ nhánh `main`, thư mục `/docs` — xem hướng dẫn 4 bước trong `README.md`)* |
+| **Kho GitHub** | `https://github.com/Anna-bell-svg/Chat-bot-tree-.git` *(cần chuyển **Public** để bật GitHub Pages miễn phí)* |
 | **Cơ sở dữ liệu Firestore** | `ai-studio-nhnxanh-7db26b8b-3d61-4e36-bb85-1925011b4979` *(chỉ-ghi `screening_submissions`)* |
 
 ### Người dùng mục tiêu

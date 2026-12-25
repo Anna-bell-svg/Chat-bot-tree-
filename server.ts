@@ -973,6 +973,41 @@ app.post("/api/chat", async (req, res) => {
 });
 
 async function startServer() {
+  const showcaseDir = path.resolve(__dirname, "docs");
+  const showcaseIndex = path.join(showcaseDir, "index.html");
+  const showcaseAssets = path.join(showcaseDir, "assets");
+  app.use(
+    "/gioi-thieu/assets",
+    express.static(showcaseAssets, {
+      index: false,
+      dotfiles: "ignore",
+      maxAge: "1h",
+    })
+  );
+  app.get("/gioi-thieu", (req, res) => {
+    if (!req.path.endsWith("/")) {
+      res.redirect(302, "/gioi-thieu/");
+      return;
+    }
+    if (fs.existsSync(showcaseIndex)) {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(showcaseIndex);
+    } else {
+      res.status(404).send("Showcase page not found.");
+    }
+  });
+  app.get("/gioi-thieu/index.html", (_req, res) => {
+    if (fs.existsSync(showcaseIndex)) {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(showcaseIndex);
+    } else {
+      res.status(404).send("Showcase page not found.");
+    }
+  });
+  app.get("/showcase", (_req, res) => {
+    res.redirect(302, "/gioi-thieu/");
+  });
+
   if (isProduction) {
     const distDir = path.resolve(__dirname, "dist");
     app.use(express.static(distDir));

@@ -2,6 +2,7 @@
 
 **Cuộc thi:** Giải vô địch Zenius National Championship 2026–2027 (VSAR)  
 **Bảng thi:** Bảng A (THPT) — Vòng Loại (Tháng 01/2027)  
+**Trang web độc lập (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/)  
 **Căn cứ thể lệ:** Mục I.6 (*Minh bạch, khai báo hỗ trợ và xác minh sản phẩm của học sinh*) và Mục IV (*Quy định chung về an toàn và kỹ thuật*).
 
 > *Ghi chú dành cho đội thi:* Bổ sung tên thật và phần việc cụ thể của từng thành viên vào Mục 1 trước khi nộp lên hệ thống `znc.zenius.edu.vn`.

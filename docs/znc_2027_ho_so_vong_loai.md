@@ -15,8 +15,8 @@
 | Mục | Nội dung |
 | --- | --- |
 | Tên sản phẩm | **Nhãn Xanh** — Hỗ trợ xác định một số bệnh trên cây nhãn & cung cấp thông tin tham khảo song ngữ |
-| Đường dẫn bản mẫu (Prototype/MVP) | `[Đội tự điền link đã Publish chính thức]` |
-| Kho mã nguồn mở (MIT) | `[Đội tự điền link GitHub công khai]` |
+| Đường dẫn bản mẫu độc lập (GitHub Pages) | [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(bản tĩnh `v0.3.0 · Thử nghiệm`, có demo hỏi đáp offline và công bố 4 công cụ AI)* |
+| Kho mã nguồn mở (MIT) | [https://github.com/Anna-bell-svg/Chat-bot-tree-](https://github.com/Anna-bell-svg/Chat-bot-tree-) *(chuyển sang **Public** khi bật GitHub Pages miễn phí / nộp bài)* |
 | Tên đội thi | `[Đội tự điền]` |
 | Thành viên đội (02–05 HS THPT) | `[Họ tên – Lớp – Vai trò của từng thành viên]` |
 | Trường THPT | `[Đội tự điền]` |
