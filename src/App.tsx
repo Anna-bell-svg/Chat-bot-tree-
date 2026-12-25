@@ -17,6 +17,7 @@ import {
   findBestFaqMatchesAsync,
   formatVariedOfflineAnswer,
 } from "@/src/lib/faqBank";
+import { synthesizeHardQuestionAnswer } from "@/src/shared/millionQa";
 import type { FarmerSample } from "@/src/lib/farmerSamples";
 import { testConnection } from "@/src/lib/firebase";
 import { getTranslations } from "@/src/lib/i18n";
@@ -932,14 +933,28 @@ export default function App() {
     setIsStreaming(true);
     setMessages((prev) => [...prev, userMsg, placeholderMsg]);
 
+    const synthesized = synthesizeHardQuestionAnswer(text, language);
+    const preferSynthesized =
+      synthesized.detectedFactors >= 2 ||
+      synthesized.isCounterfactual ||
+      synthesized.isComparison ||
+      synthesized.safetyTriggered ||
+      synthesized.isOutOfScope;
+
     try {
       const matchedFaqs = await findBestFaqMatchesAsync(text, language, 3).catch(
         () => []
       );
-      const faqReferences = matchedFaqs.map((item) => ({
-        q: language === "en" ? item.qEn : item.qVi,
-        a: language === "en" ? item.aEn : item.aVi,
-      }));
+      const faqReferences = [
+        ...matchedFaqs.map((item) => ({
+          q: language === "en" ? item.qEn : item.qVi,
+          a: language === "en" ? item.aEn : item.aVi,
+        })),
+        {
+          q: language === "en" ? synthesized.qEn : synthesized.qVi,
+          a: language === "en" ? synthesized.aEn : synthesized.aVi,
+        },
+      ];
 
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -967,26 +982,35 @@ export default function App() {
         };
         if (response.status === 429) {
           const best = matchedFaqs[0];
-          if (best) {
-            const rawOffline = language === "en" ? best.aEn : best.aVi;
-            const offlineAnswer = formatVariedOfflineAnswer(rawOffline, language);
-            const prefix =
-              language === "en"
-                ? "(Free AI limit temporarily reached — sharing a varied answer from the 10,000 Q&A library)\n\n"
-                : "(AI miễn phí tạm hết lượt trong ít phút — tôi gửi câu trả lời gần nhất từ ngân hàng 10.000 câu hỏi nhé)\n\n";
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId
-                  ? {
-                      ...m,
-                      text: prefix + offlineAnswer,
-                      fromOfflineFaq: true,
-                    }
-                  : m
-              )
-            );
-            return;
-          }
+          const useSynth = preferSynthesized || !best;
+          const offlineAnswer = useSynth
+            ? language === "en"
+              ? synthesized.aEn
+              : synthesized.aVi
+            : formatVariedOfflineAnswer(
+                language === "en" ? best.aEn : best.aVi,
+                language
+              );
+          const prefix =
+            language === "en"
+              ? useSynth
+                ? "(Free AI limit temporarily reached — multi-factor reasoning from the 1,000,000 Q&A engine)\n\n"
+                : "(Free AI limit temporarily reached — sharing a varied answer from the 1,000,000 Q&A library)\n\n"
+              : useSynth
+                ? "(AI miễn phí tạm hết lượt — tôi phân tích theo ma trận 1.000.000 tổ hợp nhé)\n\n"
+                : "(AI miễn phí tạm hết lượt trong ít phút — tôi gửi câu trả lời gần nhất từ kho 1.000.000 câu hỏi nhé)\n\n";
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    text: prefix + offlineAnswer,
+                    fromOfflineFaq: true,
+                  }
+                : m
+            )
+          );
+          return;
         }
         throw new Error(
           errPayload.error ||
@@ -1069,6 +1093,27 @@ export default function App() {
         );
       }
     } catch (err) {
+      const isOfflineNow =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      if (isOfflineNow) {
+        const offlineAnswer = language === "en" ? synthesized.aEn : synthesized.aVi;
+        const prefix =
+          language === "en"
+            ? "(Offline mode — instant reasoning from the 1,000,000 Q&A engine)\n\n"
+            : "(Đang mất mạng — tôi suy luận offline từ kho 1.000.000 tổ hợp nhé)\n\n";
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  text: prefix + offlineAnswer,
+                  fromOfflineFaq: true,
+                }
+              : m
+          )
+        );
+        return;
+      }
       const errText =
         err instanceof Error
           ? err.message

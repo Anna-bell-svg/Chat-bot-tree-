@@ -1,5 +1,35 @@
 # Nhật ký phiên bản (Changelog)
 
+## v3.0.0 (2026-12-24)
+
+### Tiếng Việt
+- **Đại tu giao diện một trang kiểu Zalo (3 cột thu gọn linh hoạt):** Hợp nhất luồng Sàng lọc & Trò chuyện vào một không gian duy nhất với thanh điều hướng dọc có nhãn gọn (`Chat`, `1M câu`, `DEV`), thanh lịch sử cuộc trò chuyện có thể thu gọn/mở rộng mượt mà (lưu tùy chọn cục bộ), và thanh công cụ chat tinh gọn chỉ giữ nút **Camera** & **Ảnh từ tệp**.
+- **Ngân hàng 1.000.000 tổ hợp song ngữ offline + 10.000 câu gốc:** Nâng cấp kho hỏi đáp lên ma trận **1.000.000 tổ hợp** siêu nhẹ chạy trực tiếp trên trình duyệt (lọc theo 6 chiều, nút **Câu khó ngẫu nhiên**, bộ suy luận câu hỏi khó/giả định/so sánh/an toàn thuốc và từ chối trung thực khi ngoài phạm vi), kết hợp tab **10.000 câu gốc** và tích hợp thẳng vào `/api/chat` lẫn chế độ offline/429.
+- **Tự động nhận diện ngôn ngữ thiết bị:** Tự chọn **Tiếng Việt** khi máy để `vi*`, **English** khi máy để `en*`, và tự chuyển mặc định sang **English** với các ngôn ngữ chưa hỗ trợ (nút chuyển thủ công `VI | EN` vẫn được ưu tiên).
+- **Hợp nhất Huấn luyện & STEM vào Dev Mode:** Gỡ bỏ nút STEM/Training rời khỏi giao diện người dùng thường, gộp thành trung tâm 5 tab trong Dev Mode (6 giống nhãn ẩn danh `HC`, `DP`, `CV`, `MT`, `SN`, `T1`, không chứa tên cá nhân), tự động lưu ảnh thật từ chat vào kho huấn luyện cục bộ **IndexedDB** (chống trùng bằng SHA-256), nạp dữ liệu hàng loạt (ZIP/thư mục/nhiều ảnh), huấn luyện CNN cục bộ (TF.js) và bảng tự kiểm tra ma trận nhầm lẫn.
+- **Làm rõ chế độ chia sẻ ẩn danh:** Đổi tên công tắc thành **Đóng góp mẫu ẩn danh** kèm nút **`!`** giải thích trực quan sự khác biệt giữa dữ liệu đám mây chỉ-ghi (không kèm tên/vị trí) và kho lưu cục bộ trên máy bạn.
+
+### English
+- **Major single-page Zalo-style UI overhaul:** Unified screening and chat into a 3-column responsive layout with a micro-labeled side rail (`Chat`, `1M Q&A`, `DEV`), smoothly collapsible conversation sidebar (persisted locally), and a focused chat composer showing only **Camera** and **File**.
+- **1,000,000-combination offline bilingual Q&A engine + 10,000 curated base Q&As:** Added an instant, lightweight `10^6` matrix with 6-dimension filters, **Random hard Q**, multi-factor reasoning for tricky/what-if/comparison questions, strict chemical-dose guardrails, honest out-of-scope redirects, and live `/api/chat` + offline/429 integration while preserving all 10,000 base Q&As in a second tab.
+- **Automatic device language detection:** Selects Vietnamese for `vi*`, English for `en*`, and defaults unsupported device locales to English while respecting manual `VI | EN` overrides.
+- **Unified Dev Mode Training & STEM Hub:** Removed standalone STEM/Training controls from standard user UI and merged them into a 5-tab Dev Mode workbench covering 6 anonymized longan varieties (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), automatic SHA-256 deduplicated local saving of real chat photos (`IndexedDB`), bulk ZIP/folder/multi-image upload, local TF.js CNN training, and a confusion-matrix error review loop.
+- **Clearer anonymous contribution UX:** Renamed the switch to **Contribute samples (anon)** with an inline **`!`** info modal explaining write-only cloud fields vs. local device storage.
+
+## v2.2.0 (2026-12-23)
+
+### Tiếng Việt
+- **Phiên bản ngay trước đợt đại tu giao diện `v3.0.0` (nâng từ `v0.2.1`):**
+  - Ẩn danh hóa hoàn toàn bảng theo dõi STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`, mục tiêu 600 ảnh) và loại bỏ tên cá nhân khỏi mã nguồn/báo cáo.
+  - Bổ sung nền tảng kho câu hỏi chia nhỏ **10.000 câu song ngữ** (`public/data/faq_10000/` gồm 10 tệp chủ đề × 1.000 câu) để tải nhanh trên 4G và dùng offline.
+  - Hoàn thiện công cụ kiểm định cục bộ, nạp dữ liệu hàng loạt và khung đánh giá ảnh STEM trước khi hợp nhất hoàn toàn vào giao diện mới của `v3.0.0`.
+
+### English
+- **Pre-UI-overhaul release preceding `v3.0.0` (succeeding `v0.2.1`):**
+  - Anonymized STEM tracking to 6 longan variety codes (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`, 600-photo target) with zero personal names.
+  - Introduced the sharded **10,000 bilingual Q&A bank** (`public/data/faq_10000/`, 10 topic shards × 1,000 entries) for fast mobile loading and offline caching.
+  - Built out bulk dataset ingestion and STEM cross-checking foundations ahead of the full `v3.0.0` layout consolidation.
+
 ## v0.2.1 (2026-12-21)
 
 ### Tiếng Việt

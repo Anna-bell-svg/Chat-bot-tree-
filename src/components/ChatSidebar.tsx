@@ -306,7 +306,7 @@ function SidebarContent({
         )}
       </div>
 
-      {/* Pinned side tools: 10k Q&A, STEM, Training Hub, anonymous sharing consent, and dev tools */}
+      {/* Pinned side tools: 1M Q&A, anonymous sharing consent, and dev tools */}
       <div className="space-y-1.5 border-t border-[#E3E7E2] p-2.5">
         <div className="px-2 pb-0.5 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B756A]">
           {isEn ? "Tools & Data" : "Tiện ích & Dữ liệu"}
@@ -324,12 +324,12 @@ function SidebarContent({
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-[#1F241E]">
-              {isEn ? "10,000 Q&A Library" : "Kho 10.000 câu hỏi"}
+              {isEn ? "1,000,000 Q&A Library" : "Kho 1.000.000 câu hỏi"}
             </div>
             <div className="truncate text-[11px] text-[#525B50]">
               {isEn
-                ? "10 topics · fast offline"
-                : "10 chủ đề · dùng offline"}
+                ? "10k base + smart synthesis"
+                : "10k gốc + tổ hợp thông minh"}
             </div>
           </div>
         </button>

@@ -1,4 +1,6 @@
 import type { AppLanguage } from "@/src/lib/storage";
+import { stripDiacritics } from "../shared/textUtils.ts";
+export { stripDiacritics };
 
 export interface FaqCategoryMeta {
   id: string;
@@ -134,15 +136,6 @@ const CATEGORY_HINTS: Array<{ id: string; terms: string[] }> = [
     terms: ["xoan", "chum", "choi rong", "nhan dien", "vang", "hep", "gion", "bien dang", "trieu chung", "dau hieu", "curl", "bunch", "broom", "symptom", "pale", "narrow", "stall"],
   },
 ];
-
-export function stripDiacritics(input: string): string {
-  return input
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
-}
 
 function buildIndexedEntries(items: FaqItem[]): IndexedFaqItem[] {
   return items.map((item) => ({

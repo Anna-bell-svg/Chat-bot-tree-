@@ -490,8 +490,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                 </h2>
                 <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#525B50] sm:text-base">
                   {isEn
-                    ? "Ask me anything, open the live camera to photograph a leaf, or pick a file here. The 10,000 Q&A library is on the side."
-                    : "Bạn hỏi tôi, bật camera chụp lá hoặc lấy ảnh từ tệp ngay tại đây. Kho 10.000 câu hỏi nằm gọn ở thanh bên nhé."}
+                    ? "Ask me anything, open the live camera to photograph a leaf, or pick a file here. The 1,000,000 Q&A library is on the side."
+                    : "Bạn hỏi tôi, bật camera chụp lá hoặc lấy ảnh từ tệp ngay tại đây. Kho 1.000.000 câu hỏi nằm gọn ở thanh bên nhé."}
                 </p>
 
                 <div className="mt-5 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
@@ -948,8 +948,8 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                           {!isUser && msg.fromOfflineFaq ? (
                             <div className="mb-1 text-[11px] font-medium text-[#24613A]">
                               {isEn
-                                ? "10,000 Q&A offline library"
-                                : "Kho 10.000 câu hỏi offline"}
+                                ? "1,000,000 Q&A offline library"
+                                : "Kho 1.000.000 câu hỏi offline"}
                             </div>
                           ) : null}
                           <div className="whitespace-pre-wrap">{msg.text}</div>

@@ -21,8 +21,8 @@ export function OfflineIndicator({ language }: OfflineIndicatorProps) {
         <WifiOff className="h-4 w-4 shrink-0" />
         <span>
           {language === "en"
-            ? "Offline mode — saved chat and cached 10,000 Q&A topics remain available."
-            : "Đang mất mạng — bạn vẫn xem được lịch sử chat và các chủ đề trong kho 10.000 câu hỏi đã lưu."}
+            ? "Offline mode — saved chat and the 1,000,000 Q&A library remain available."
+            : "Đang mất mạng — bạn vẫn xem được lịch sử chat và kho 1.000.000 câu hỏi offline."}
         </span>
       </span>
     </div>

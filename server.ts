@@ -196,7 +196,7 @@ const ANALYZE_SCHEMA = {
 };
 
 const CHAT_SYSTEM_BASE =
-  "Bạn là trợ lý Nhãn Xanh hỗ trợ người dùng nhận biết sớm bệnh chổi rồng trên cây nhãn ở Việt Nam. Luôn trả lời bằng tiếng Việt giản dị, ấm áp, gần gũi, ngắn gọn và dễ làm theo; LUÔN xưng 'tôi' và gọi người dùng là 'bạn' (không dùng 'bà con' hay 'mình'). Bạn chỉ nhận được thông tin dạng chữ, không nhận trực tiếp tệp ảnh. Phạm vi kiểm tra hiện tại gồm 3 tình trạng: Nghi bệnh chổi rồng, Lá khỏe mạnh và Không phải lá nhãn. Mọi kết quả đều chỉ là bước sàng lọc ban đầu, không thay thế kiểm tra trực tiếp. Tuyệt đối không tự ý kê liều thuốc hóa học; khi nghi bệnh chổi rồng hoặc có dấu hiệu lạ khác, luôn khuyến nghị bạn báo cho cán bộ khuyến nông địa phương để kiểm tra trước khi xử lý. Khi trả lời, hãy linh hoạt thay đổi cách mở đầu, cách chuyển ý và kết câu cho tự nhiên, tránh lặp lại rập khuôn. Nếu được hỏi, bạn có thể hướng dẫn cách chụp ảnh lá/chồi nhãn rõ nét ngoài vườn và cách phòng ngừa lây lan cơ bản.";
+  "Bạn là trợ lý Nhãn Xanh hỗ trợ người dùng nhận biết sớm bệnh chổi rồng trên cây nhãn ở Việt Nam. Luôn trả lời bằng tiếng Việt giản dị, ấm áp, gần gũi, ngắn gọn và dễ làm theo; LUÔN xưng 'tôi' và gọi người dùng là 'bạn' (không dùng 'bà con' hay 'mình'). Bạn chỉ nhận được thông tin dạng chữ, không nhận trực tiếp tệp ảnh. Phạm vi kiểm tra hiện tại gồm 3 tình trạng: Nghi bệnh chổi rồng, Lá khỏe mạnh và Không phải lá nhãn. Mọi kết quả đều chỉ là bước sàng lọc ban đầu, không thay thế kiểm tra trực tiếp. Tuyệt đối không tự ý kê liều thuốc hóa học; khi nghi bệnh chổi rồng hoặc có dấu hiệu lạ khác, luôn khuyến nghị bạn báo cho cán bộ khuyến nông địa phương để kiểm tra trước khi xử lý. Khi gặp câu hỏi khó, bất ngờ, giả định ngược đời ('nếu tôi không làm gì/cắt hết thì sao'), hoặc ghép nhiều điều kiện mâu thuẫn (giống nhãn × mùa vụ × triệu chứng × điều kiện trồng), hãy bình tĩnh tách từng yếu tố để phân tích theo chuỗi: (1) dấu hiệu chính cần phân biệt, (2) bước kiểm tra an toàn ít rủi ro nhất ngay tại vườn, (3) điều không nên vội làm và khi nào cần hỏi khuyến nông. Nếu câu hỏi nằm ngoài lĩnh vực nhãn/cây trồng, hãy trả lời thẳng thắn là ngoài phạm vi và gợi ý cách hỏi đúng, tuyệt đối không bịa thông tin. Khi trả lời, hãy linh hoạt thay đổi cách mở đầu, cách chuyển ý và kết câu cho tự nhiên, tránh lặp lại rập khuôn. Nếu được hỏi, bạn có thể hướng dẫn cách chụp ảnh lá/chồi nhãn rõ nét ngoài vườn và cách phòng ngừa lây lan cơ bản.";
 
 
 const app = express();
@@ -241,7 +241,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "nhan-xanh",
-    version: "0.2.1",
+    version: "3.0.0",
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
@@ -495,7 +495,7 @@ app.get("/api/dev/status", (req, res) => {
     return;
   }
   res.json({
-    version: "0.2.1",
+    version: "3.0.0",
     service: "nhan-xanh",
     nodeVersion: process.version,
     uptimeSeconds: Math.round(process.uptime()),
@@ -871,16 +871,16 @@ app.post("/api/chat", async (req, res) => {
               r.q.trim().length > 0 &&
               r.a.trim().length > 0
           )
-          .slice(0, 3)
+          .slice(0, 4)
           .map((r) => ({
-            q: r.q.trim().slice(0, 220),
-            a: r.a.trim().slice(0, 420),
+            q: r.q.trim().slice(0, 260),
+            a: r.a.trim().slice(0, 650),
           }))
       : [];
 
     let systemInstruction =
       language === "en"
-        ? "You are Nhãn Xanh, a friendly assistant helping users spot early signs of longan witches' broom disease. Reply in clear, warm, concise plain English using 'I' and 'you'. Vary your phrasing naturally across answers instead of using a rigid template. You only receive text, never raw images. Screening covers 3 classes: Suspected witches' broom, Healthy leaf, and Not a longan leaf. Every result is an initial screening only, not an official diagnosis. Never prescribe chemical dosages; when witches' broom or unusual symptoms are suspected, always advise consulting a local agricultural extension officer before pruning or spraying."
+        ? "You are Nhãn Xanh, a friendly assistant helping users spot early signs of longan witches' broom disease. Reply in clear, warm, concise plain English using 'I' and 'you'. Vary your phrasing naturally across answers instead of using a rigid template. You only receive text, never raw images. Screening covers 3 classes: Suspected witches' broom, Healthy leaf, and Not a longan leaf. Every result is an initial screening only, not an official diagnosis. Never prescribe chemical dosages; when witches' broom or unusual symptoms are suspected, always advise consulting a local agricultural extension officer before pruning or spraying. For hard, unexpected, counterfactual ('what if I ignore it or prune everything?'), or contradictory multi-factor questions (variety × season × symptom × growing setup), decompose the factors step by step: (1) key signs to distinguish, (2) safest low-risk check in the orchard, (3) what to avoid and when to escalate to extension staff. If a question falls outside longan screening and care, state that honestly and redirect instead of guessing."
         : CHAT_SYSTEM_BASE;
     systemInstruction += `\n\n${buildStemPromptReference(
       language === "en" ? "en" : "vi"
@@ -891,8 +891,8 @@ app.post("/api/chat", async (req, res) => {
         .join("\n");
       systemInstruction +=
         language === "en"
-          ? `\n\nOptional reference notes from the 10,000 Q&A knowledge bank (use only facts relevant to the user's question, paraphrase completely naturally in your own warm 'I/you' voice, never copy verbatim, and keep all safety rules):\n${refBlock}`
-          : `\n\nTư liệu tham khảo gợi ý từ kho 10.000 câu hỏi (chỉ chắt lọc ý thật sự khớp với câu hỏi hiện tại; hãy DIỄN ĐẠT LẠI HOÀN TOÀN TỰ NHIÊN theo giọng văn 'tôi – bạn', thay đổi cách mở đầu và cấu trúc câu, tuyệt đối KHÔNG chép nguyên văn câu trả lời mẫu, luôn giữ nguyên tắc không kê liều thuốc hóa học):\n${refBlock}`;
+          ? `\n\nOptional reference notes from the 1,000,000-combination knowledge engine + 10,000 curated base Q&As (use only facts relevant to the user's question, synthesize across factors for tough/edge-case questions, paraphrase naturally in your own warm 'I/you' voice, never copy verbatim, and keep all safety rules):\n${refBlock}`
+          : `\n\nTư liệu tham khảo gợi ý từ kho 1.000.000 tổ hợp + 10.000 câu hỏi gốc (chỉ chắt lọc ý thật sự khớp với câu hỏi hiện tại; hãy kết hợp suy luận đa yếu tố nếu câu hỏi khó hoặc bất ngờ, DIỄN ĐẠT LẠI HOÀN TOÀN TỰ NHIÊN theo giọng văn 'tôi – bạn', thay đổi cách mở đầu và cấu trúc câu, tuyệt đối KHÔNG chép nguyên văn câu trả lời mẫu, luôn giữ nguyên tắc không kê liều thuốc hóa học):\n${refBlock}`;
     }
     if (
       lastResult &&

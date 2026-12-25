@@ -85,7 +85,7 @@ export function useDevTapTrigger(
 
 /**
  * Zalo-style slim vertical green icon rail for tablet & desktop (md+).
- * Unified single-page layout: Chat, 10k Q&A sheet, optional Dev Tools, and VI/EN.
+ * Unified single-page layout: Chat, 1M Q&A sheet, optional Dev Tools, and VI/EN.
  */
 export function DesktopSideRail({
   language,
@@ -162,13 +162,13 @@ export function DesktopSideRail({
           <button
             type="button"
             onClick={onOpenFaq}
-            title={isEn ? "10,000 Q&A Library" : "Kho 10.000 câu hỏi"}
-            aria-label={isEn ? "10,000 Q&A Library" : "Kho 10.000 câu hỏi"}
+            title={isEn ? "1,000,000 Q&A Library" : "Kho 1.000.000 câu hỏi"}
+            aria-label={isEn ? "1,000,000 Q&A Library" : "Kho 1.000.000 câu hỏi"}
             className="flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
           >
             <BookOpen className="h-[19px] w-[19px]" />
             <span className="max-w-full truncate text-[10px] font-medium leading-none">
-              {isEn ? "10k Q&A" : "10k câu"}
+              {isEn ? "1M Q&A" : "1M câu"}
             </span>
           </button>
 

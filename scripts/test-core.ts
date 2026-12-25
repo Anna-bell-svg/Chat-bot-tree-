@@ -46,6 +46,16 @@ import {
   computeConfusionAndMetrics,
   inferClassFromPath,
 } from "../src/shared/training.ts";
+import {
+  MILLION_TOTAL,
+  decodeMillionIndex,
+  encodeMillionCoords,
+  formatMillionId,
+  generateMillionQaByIndex,
+  getFilteredMillionItems,
+  pickRandomHardMillionIndex,
+  synthesizeHardQuestionAnswer,
+} from "../src/shared/millionQa.ts";
 
 // Deterministic PRNG (Mulberry32) so property-style invariant tests are 100% reproducible.
 function makeRng(seed: number): () => number {
@@ -604,5 +614,93 @@ test("detectDeviceLanguage picks vi or en when supported and defaults other loca
   assert.equal(detectDeviceLanguage([]), "en");
 });
 
+test("million Q&A matrix provides 1,000,000 unique bijective coordinates, fast pagination, and clean tôi–bạn safety copy", () => {
+  assert.equal(MILLION_TOTAL, 1_000_000);
+  assert.equal(formatMillionId(0), "#0000001");
+  assert.equal(formatMillionId(999_999), "#1000000");
 
+  // Boundary + seeded random bijection round-trips
+  const samples = [0, 1, 9, 10, 99_999, 123_456, 543_210, 999_999];
+  const rng = makeRng(20261224);
+  for (let i = 0; i < 120; i += 1) {
+    samples.push(Math.floor(rng() * MILLION_TOTAL));
+  }
+  for (const idx of samples) {
+    const coords = decodeMillionIndex(idx);
+    assert.equal(encodeMillionCoords(coords), idx);
+  }
 
+  // Exact filtered counts and zero duplicate IDs in page slice
+  const allSlice = getFilteredMillionItems({}, 0, 24);
+  assert.equal(allSlice.total, 1_000_000);
+  assert.equal(allSlice.items.length, 24);
+  assert.equal(new Set(allSlice.items.map((x) => x.id)).size, 24);
+
+  const oneDimSlice = getFilteredMillionItems({ topic: 3 }, 100, 20);
+  assert.equal(oneDimSlice.total, 100_000);
+  assert.equal(oneDimSlice.items.length, 20);
+  assert.ok(oneDimSlice.items.every((x) => x.coords.topic === 3));
+
+  const exactSlice = getFilteredMillionItems(
+    { topic: 8, variety: 2, part: 4, symptom: 6, season: 1, angle: 9 },
+    0,
+    10
+  );
+  assert.equal(exactSlice.total, 1);
+  assert.equal(exactSlice.items.length, 1);
+
+  // Voice & agricultural safety checks across random hard combinations
+  const forbiddenPronoun = /bà con/i;
+  const forbiddenTypo = /\bkhuyên\b/i;
+  const forbiddenDose = /\b\d+\s*(ml\/l|ml\/lit|gram\/l|g\/l|cc\/l)\b/i;
+  for (let s = 1; s <= 40; s += 1) {
+    const qa = generateMillionQaByIndex(pickRandomHardMillionIndex(s));
+    assert.ok(!forbiddenPronoun.test(qa.qVi) && !forbiddenPronoun.test(qa.aVi), `bà con in ${qa.id}`);
+    assert.ok(!forbiddenTypo.test(qa.qVi) && !forbiddenTypo.test(qa.aVi), `khuyên typo in ${qa.id}`);
+    assert.ok(!forbiddenDose.test(qa.aVi) && !forbiddenDose.test(qa.aEn), `dose leak in ${qa.id}`);
+  }
+});
+
+test("synthesizeHardQuestionAnswer handles counterfactuals, comparisons, chemical-dose guardrails, no-diacritics VI, EN, and out-of-scope", () => {
+  const counterfactual = synthesizeHardQuestionAnswer(
+    "Nếu tôi không làm gì hoặc cắt hết lá nhãn xuồng khi đang mưa dầm thì sao?",
+    "vi"
+  );
+  assert.equal(counterfactual.isCounterfactual, true);
+  assert.equal(counterfactual.isOutOfScope, false);
+  assert.ok(counterfactual.detectedFactors >= 2);
+  assert.ok(!/\bkhuyên\b/i.test(counterfactual.aVi));
+
+  const comparison = synthesizeHardQuestionAnswer(
+    "la xoan o ngon nhan duong phen mua nang nong khac gi choi rong",
+    "vi"
+  );
+  assert.equal(comparison.isComparison, true);
+  assert.equal(comparison.isOutOfScope, false);
+  assert.ok(comparison.detectedFactors >= 2);
+
+  const chemical = synthesizeHardQuestionAnswer(
+    "Cho tôi hỏi nên pha bao nhiêu ml/lít thuốc hóa học để phun cho cây nhãn?",
+    "vi"
+  );
+  assert.equal(chemical.safetyTriggered, true);
+  assert.ok(chemical.aVi.includes("tuyệt đối không tự kê"));
+  assert.ok(!/\b\d+\s*ml\/l/i.test(chemical.aVi));
+
+  const enHard = synthesizeHardQuestionAnswer(
+    "What if I ignore curled young shoots on my potted longan during heavy rain and compare it with heat stress?",
+    "en"
+  );
+  assert.equal(enHard.isOutOfScope, false);
+  assert.equal(enHard.isCounterfactual, true);
+  assert.equal(enHard.isComparison, true);
+  assert.ok(enHard.aEn.includes("1) Analysis"));
+
+  const outOfScope = synthesizeHardQuestionAnswer(
+    "Hôm nay giá vàng bao nhiêu tiền một lượng?",
+    "vi"
+  );
+  assert.equal(outOfScope.isOutOfScope, true);
+  assert.ok(outOfScope.aVi.includes("ngoài lĩnh vực chuyên môn"));
+  assert.ok(!/bà con/i.test(outOfScope.aVi));
+});
