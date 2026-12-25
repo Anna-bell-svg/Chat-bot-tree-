@@ -155,8 +155,15 @@ export function GuidedTourOverlay({
           block: "nearest",
           inline: "nearest",
         });
+        const rect = target.getBoundingClientRect();
+        // Wait for the settle timer if the mobile drawer is still sliding in off-screen.
+        if (rect.right > 24 && rect.left < window.innerWidth - 24) {
+          setTargetRect(padAndClampRect(rect, window.innerWidth, window.innerHeight));
+        }
+      } else if (!needsSidebar) {
+        setTargetRect(null);
       }
-      measureTarget();
+      setViewport({ vw: window.innerWidth, vh: window.innerHeight });
     });
     // Re-measure after sidebar slide/width animation settles.
     const settleTimer = window.setTimeout(() => {
@@ -442,7 +449,7 @@ export function GuidedTourOverlay({
         <div className="mt-4 flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => onClose(true)}
+            onClick={() => onClose(dontShowAgain)}
             className="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-xs font-medium text-[#525B50] transition-colors hover:bg-[#EFE9DC] hover:text-[#1F241E]"
           >
             {g.skipBtn}

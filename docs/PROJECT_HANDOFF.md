@@ -20,7 +20,8 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 | **Giấy phép** | Mã nguồn mở **MIT** (`LICENSE`) |
 | **Ngôn ngữ giao diện & AI** | Song ngữ đồng bộ **Tiếng Việt / English (`VI | EN`)** |
 | **Đăng nhập** | Không cần đăng nhập (không thu thập tên, SĐT, địa chỉ, GPS) |
-| **Trang web độc lập (GitHub Pages)** | `https://anna-bell-svg.github.io/Chat-bot-tree-/` *(bật từ nhánh `main`, thư mục `/docs` — xem hướng dẫn 4 bước trong `README.md`)* |
+| **Bản web đầy đủ chức năng & dễ dùng** | `/de-dung/` *(cùng ứng dụng full-stack trên Render / Docker / Cloud Run Publish — tự bật hướng dẫn 5 bước có hoạt ảnh hỗ trợ `prefers-reduced-motion`; GitHub Pages chỉ chạy trang tĩnh nên không chạy `/de-dung/`)* |
+| **Trang giới thiệu tĩnh (GitHub Pages / `/gioi-thieu/`)** | `https://anna-bell-svg.github.io/Chat-bot-tree-/` *(giữ nguyên `docs/index.html`, bật từ nhánh `main`, thư mục `/docs` — xem hướng dẫn 4 bước trong `README.md`)* |
 | **Kho GitHub** | `https://github.com/Anna-bell-svg/Chat-bot-tree-.git` *(cần chuyển **Public** để bật GitHub Pages miễn phí)* |
 | **Cơ sở dữ liệu Firestore** | `ai-studio-nhnxanh-7db26b8b-3d61-4e36-bb85-1925011b4979` *(chỉ-ghi `screening_submissions`)* |
 

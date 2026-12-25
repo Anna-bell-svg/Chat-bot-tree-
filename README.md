@@ -2,7 +2,8 @@
 
 Ứng dụng web mã nguồn mở (giấy phép **MIT**) với mục tiêu **hỗ trợ xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan*), đồng thời **cung cấp thông tin tham khảo** song ngữ **Việt – Anh (`VI | EN`)** cho bạn và các bên quan tâm ngoài dự án (người trồng nhãn, học sinh/nhóm STEM, cán bộ khuyến nông và đơn vị nghiên cứu).
 
-- **Trang web giới thiệu độc lập (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(trang giới thiệu thuần thông tin `v0.3.0 · Thử nghiệm`, không chạy AI tại đây, kèm công bố 4 công cụ AI — xem [hướng dẫn bật 4 bước](#bật-trang-web-độc-lập-trên-github-pages-4-bước) bên dưới)*
+- **Bản web đầy đủ chức năng + hướng dẫn 5 bước dễ dùng (`/de-dung/`):** Chạy trên máy chủ full-stack (**Render**, **Docker**, hoặc **Cloud Run Publish**) để có đủ AI chụp ảnh, trò chuyện trực tiếp, kho 1.000.000 câu và hoạt ảnh mượt tự tắt khi bật giảm chuyển động — xem [hướng dẫn triển khai 3 bước](#triển-khai-bản-đầy-đủ-chức-năng-de-dung) bên dưới. *(Lưu ý: GitHub Pages chỉ chạy trang tĩnh nên không chạy được `/de-dung/` hay AI máy chủ.)*
+- **Trang giới thiệu tĩnh giữ nguyên (GitHub Pages / `/gioi-thieu/`):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(trang giới thiệu thuần thông tin `docs/index.html`, `v0.3.0 · Thử nghiệm`, không chạy AI tại đây, kèm công bố 4 công cụ AI — xem [hướng dẫn bật 4 bước](#bật-trang-giới-thiệu-tĩnh-trên-github-pages-4-bước) bên dưới)*
 
 > **Trạng thái & phạm vi hiện tại (Thử nghiệm):** Toàn bộ các phiên bản từ `v0.1.0` đến `v0.3.0` đều đang ở giai đoạn **Thử nghiệm**. Ở giai đoạn này, mô hình phân loại tập trung trước tiên vào **bệnh chổi rồng** (`choi_rong`, `healthy`, `khong_phai_la_nhan`) để kiểm chứng quy trình trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.
 >
@@ -23,7 +24,8 @@
 - **Giá trị cho các bên ngoài dự án:** Tổng hợp và cung cấp **thông tin tham khảo** rõ ràng, dễ hiểu (dấu hiệu cần đối chiếu, cách chụp ảnh đạt chuẩn, bước kiểm tra ban đầu an toàn và kho hỏi đáp offline) để bạn, học sinh STEM, cộng tác viên khuyến nông và các nhóm nghiên cứu có thể dùng ngay làm tư liệu tham chiếu ban đầu.
 
 ### Bạn có thể làm gì với Nhãn Xanh `v0.3.0`?
-- **Giao diện một trang gọn gàng kiểu Zalo (3 cột thu gọn linh hoạt):** Toàn bộ việc trò chuyện và gửi ảnh nằm trên một màn hình duy nhất: thanh biểu tượng bên trái có nhãn ngắn (`Chat`, `1M câu`, `DEV`), cột lịch sử cuộc trò chuyện có thể thu gọn/mở rộng mượt mà, và khung nhập tin nhắn tinh gọn với nút **Camera**, **Ảnh từ tệp** và **Micro**.
+- **Lối vào dễ dùng cho người mới (`/de-dung/`):** Giữ nguyên cấu trúc 3 cột kiểu Zalo và 100% chức năng gốc, tự bật hướng dẫn **5 bước** có hoạt ảnh nhẹ mượt (chỉ thẳng vào Camera/Ảnh, Ô nhập/Micro, Kho 1M câu, Lịch sử & nút `!` riêng tư, và nút `VI | EN`), tự hỗ trợ `prefers-reduced-motion` và có nút dấu hỏi (`?`) để xem lại bất cứ lúc nào.
+- **Giao diện một trang gọn gàng kiểu Zalo (3 cột thu gọn linh hoạt):** Toàn bộ việc trò chuyện và gửi ảnh nằm trên một màn hình duy nhất: thanh biểu tượng bên trái có nhãn ngắn (`Chat`, `1M câu`, `DEV`, `?`), cột lịch sử cuộc trò chuyện có thể thu gọn/mở rộng mượt mà, và khung nhập tin nhắn tinh gọn với nút **Camera**, **Ảnh từ tệp** và **Micro**.
 - **Chụp hoặc chọn ảnh lá nhãn ngay trong cuộc trò chuyện:** Hệ thống tự kết hợp ngữ cảnh lời kể gần nhất (tối đa **12 tin nhắn**) để sàng lọc theo 3 nhóm hiện tại (**Nghi bệnh chổi rồng**, **Lá khỏe mạnh**, **Không phải lá nhãn**) và trả về bản giải thích 3 phần rõ ràng. Khi độ tin cậy thấp hơn ngưỡng, **4 câu hỏi xác nhận triệu chứng** giúp thu hẹp nghi ngờ an toàn.
 - **Kho 1.000.000 tổ hợp offline + 10.000 câu hỏi gốc:** Chạy tức thì ngay trên trình duyệt mà không tốn dung lượng lớn:
   - Tab **1.000.000 tổ hợp**: Lọc theo 6 chiều (`Chủ đề × Giống/vườn × Bộ phận × Tình trạng khó × Thời tiết/mùa × Góc hỏi`), nút **Câu khó ngẫu nhiên**, và bộ suy luận trực tiếp cho các câu hỏi khó, giả định, so sánh hoặc tình huống cần rào chắn an toàn thuốc.
@@ -36,11 +38,11 @@
 ### Nguồn ảnh mẫu thật & Hồ sơ dự thi
 Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình chính chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh `choi_rong` là ảnh minh họa tạm từ loài cây khác, cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức).
 
-- **Trang web giới thiệu độc lập cho Vòng Loại (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), chỉ giới thiệu mục tiêu, ảnh mẫu thật, lịch sử thử nghiệm và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot** — không chạy AI trực tiếp trên trang này)*
+- **Bản giới thiệu tĩnh (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), chỉ giới thiệu mục tiêu, ảnh mẫu thật, lịch sử thử nghiệm và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot** — không chạy AI trực tiếp trên trang này)*
 - **Hồ sơ dự án Vòng Loại (Zenius National Championship 2026–2027 · Bảng A · THPT):** [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - **Bản khai báo hỗ trợ AI & bản quyền dữ liệu:** [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
-### Bật trang web độc lập trên GitHub Pages (4 bước)
+### Bật trang giới thiệu tĩnh trên GitHub Pages (4 bước)
 1. **Đồng bộ mã lên GitHub:** Nhấn nút **GitHub** (hoặc đẩy commit mới lên nhánh `main`) để bảo đảm thư mục `docs/` có đủ `index.html` và `assets/`.
 2. **Mở phần cài đặt Pages:** Trên kho `Anna-bell-svg/Chat-bot-tree-`, vào **Settings → Pages**. *(Gói GitHub miễn phí yêu cầu kho ở chế độ **Public** để bật Pages công khai; nếu kho đang Private, bạn đổi sang Public trong **Settings → General → Danger Zone** khi sẵn sàng.)*
 3. **Chọn nguồn phát hành:** Tại mục **Build and deployment**, chọn **Source: Deploy from a branch**, **Branch: `main`**, thư mục **`/docs`**, rồi bấm **Save**.
@@ -86,9 +88,15 @@ Mở trình duyệt tại `http://localhost:3000`.
 | `PORT` | Không | Mặc định `3000`. |
 | `APP_URL` | Không | Đường dẫn công khai sau khi triển khai. |
 
-### Triển khai
-1. **Render Blueprint (khuyến nghị):** Dùng sẵn `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`).
-2. **Docker (VPS, Railway, Hugging Face Spaces...):**
+### Triển khai bản đầy đủ chức năng (de-dung)
+Một lần triển khai máy chủ full-stack có đủ 3 đường dẫn: `/` (ứng dụng gốc), **`/de-dung/`** (tự bật hướng dẫn 5 bước dễ dùng kèm hoạt ảnh), và `/gioi-thieu/` (giữ nguyên trang giới thiệu tĩnh `docs/index.html`).
+
+1. **Render Blueprint (miễn phí, khuyến nghị — 3 bước):**
+   - Đăng nhập **Render**, chọn **New → Blueprint** và kết nối kho `Anna-bell-svg/Chat-bot-tree-` (Render tự đọc sẵn `render.yaml`).
+   - Điền biến môi trường `GEMINI_API_KEY` và `DEV_MODE_PASSCODE` (tùy chọn `APP_URL`).
+   - Chờ build xong, mở **`https://<ten-dich-vu>.onrender.com/de-dung/`** để chia sẻ cho người mới.
+2. **Cloud Run / Publish trực tiếp:** Dùng nút **Publish** trong công cụ phát triển để có ngay đường dẫn HTTPS công khai, sau đó gắn thêm `/de-dung/`.
+3. **Docker (VPS, Railway, Hugging Face Spaces...):**
    ```bash
    docker build -t nhan-xanh:0.3 .
    docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:0.3
@@ -124,7 +132,8 @@ node scripts/generate-icons.mjs       # Tạo lại bộ biểu tượng PNG PWA
 
 ### Real Sample Credits & Competition Docs
 No AI-generated images are used as test samples. The main screen shows 2 real Wikimedia Commons photos (healthy longan leaves by Gihan Jayaweera · CC BY-SA 3.0; longan fruit cluster by Dinkum · CC0). Dev Mode includes 15 reference + 3 held-out photos (the 6 witches' broom entries are temporary cross-species illustrations pending local longan field photos).
-- **Standalone showcase website (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(source: [docs/index.html](docs/index.html); enable via **Settings → Pages → Deploy from a branch → `main` / `/docs`**, requires **Public** repo on free GitHub plans)*
+- **Full-featured guided entry (`/de-dung/`):** Keeps 100% of original features and the 3-column layout with a 5-step smooth animated spotlight tour (respects `prefers-reduced-motion`). Deploy once via **Render Blueprint (`render.yaml`)**, **Docker (`Dockerfile`)**, or **Cloud Run Publish** to serve `/`, `/de-dung/`, and `/gioi-thieu/` together. *(GitHub Pages is static-only and cannot serve `/de-dung/` or AI API routes.)*
+- **Static showcase page (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(untouched source: [docs/index.html](docs/index.html); enable via **Settings → Pages → Deploy from a branch → `main` / `/docs`**, requires **Public** repo on free GitHub plans)*
 - [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 

@@ -17,6 +17,8 @@ COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/docs/index.html ./docs/index.html
+COPY --from=builder /app/docs/assets ./docs/assets
 COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/src/shared ./src/shared
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
