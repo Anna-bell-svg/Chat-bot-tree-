@@ -339,3 +339,100 @@ select {
 .card-elevated {
   box-shadow: 0 1px 2px rgba(31, 36, 30, 0.04), 0 4px 16px rgba(31, 36, 30, 0.04);
 }
+
+/* Lightweight compositor-only motion for /de-dung/ guidance & app feedback */
+@keyframes nxFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nxFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nxPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes nxDrawerSlideIn {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nxGuidePulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(1.06);
+  }
+}
+
+.nx-fade-in {
+  animation: nxFadeIn 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-msg-in {
+  animation: nxFadeUp 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-card-in {
+  animation: nxPopIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-drawer-in {
+  animation: nxDrawerSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-guide-spotlight {
+  transition:
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease-out;
+  will-change: transform, width, height, opacity;
+}
+
+.nx-guide-ring {
+  animation: nxGuidePulse 1.85s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-fade-in,
+  .nx-msg-in,
+  .nx-card-in,
+  .nx-drawer-in,
+  .nx-guide-ring {
+    animation: none !important;
+  }
+  .nx-guide-spotlight {
+    transition: none !important;
+  }
+}
+

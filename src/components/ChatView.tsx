@@ -108,6 +108,7 @@ interface ChatViewProps {
   sidebarCollapsed: boolean;
   onToggleSidebarCollapse: () => void;
   onNewChat: () => void;
+  onOpenGuide: () => void;
   onLogoDevTrigger: () => void;
 }
 
@@ -149,6 +150,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
       sidebarCollapsed,
       onToggleSidebarCollapse,
       onNewChat,
+      onOpenGuide,
       onLogoDevTrigger,
     },
     ref
@@ -454,6 +456,17 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
 
             <button
               type="button"
+              onClick={onOpenGuide}
+              title={t.guide.replayLabel}
+              aria-label={t.guide.replayAria}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#525B50] transition-colors hover:bg-[#F0F2F0] hover:text-[#24613A] md:hidden"
+            >
+              <HelpCircle className="h-[18px] w-[18px]" />
+            </button>
+
+            <button
+              type="button"
+              data-tour="lang-mobile"
               onClick={() => onChangeLanguage(isEn ? "vi" : "en")}
               aria-label={t.langSwitchAria}
               className="inline-flex h-9 items-center rounded-lg bg-[#F0F2F0] px-2 text-[11px] font-semibold text-[#525B50] hover:bg-[#E7F1EA] hover:text-[#24613A] md:hidden"
@@ -479,7 +492,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5">
           <div className="mx-auto flex w-full max-w-3xl flex-col space-y-3 sm:space-y-3.5">
             {messages.length === 0 ? (
-              <div className="mx-auto flex w-full max-w-2xl flex-col items-center py-5 text-center sm:py-10">
+              <div className="nx-fade-in mx-auto flex w-full max-w-2xl flex-col items-center py-5 text-center sm:py-10">
                 <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#24613A] text-white shadow-sm">
                   <Leaf className="h-7 w-7" />
                 </span>
@@ -553,7 +566,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
 
                 if (msg.imageThumb && isUser) {
                   return (
-                    <div key={msg.id} className="flex justify-end">
+                    <div key={msg.id} className="nx-msg-in flex justify-end">
                       <div className="max-w-[82%] space-y-1.5 rounded-2xl rounded-br-sm bg-[#D8ECDE] p-2 text-[#15241A] shadow-[0_1px_1px_rgba(0,0,0,0.04)] sm:max-w-[68%]">
                         <img
                           src={msg.imageThumb}
@@ -588,7 +601,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                   return (
                     <div
                       key={msg.id}
-                      className="flex items-end gap-2 justify-start"
+                      className="nx-msg-in flex items-end gap-2 justify-start"
                     >
                       <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#24613A] shadow-sm sm:flex">
                         <Leaf className="h-4 w-4" />
@@ -605,7 +618,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                   return (
                     <div
                       key={msg.id}
-                      className="flex items-end gap-2 justify-start"
+                      className="nx-msg-in flex items-end gap-2 justify-start"
                     >
                       <div className="inline-flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-sm border border-[#E2B9B2] bg-[#FBEAE7] px-4 py-3 text-sm text-[#7A271C]">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A63A2B]" />
@@ -639,7 +652,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                   return (
                     <div
                       key={msg.id}
-                      className="flex items-end gap-2 justify-start"
+                      className="nx-msg-in flex items-end gap-2 justify-start"
                     >
                       <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#24613A] shadow-sm sm:flex">
                         <Leaf className="h-4 w-4" />
@@ -926,7 +939,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                 return (
                   <div
                     key={msg.id}
-                    className={`flex items-end gap-2 ${
+                    className={`nx-msg-in flex items-end gap-2 ${
                       isUser ? "justify-end" : "justify-start"
                     }`}
                   >
@@ -1031,7 +1044,10 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
 
             {/* Zalo-style quick action toolbar: Camera (live) and File picker only */}
             <div className="flex items-center justify-between gap-2 border-b border-[#F0F2F0] px-2.5 py-1.5 sm:px-4">
-              <div className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5">
+              <div
+                data-tour="media"
+                className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5"
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -1067,6 +1083,7 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
 
             {/* Clean message input row */}
             <form
+              data-tour="composer"
               onSubmit={handleSubmit}
               className="flex items-end gap-2 px-3 py-2 sm:px-4 sm:py-2.5"
             >

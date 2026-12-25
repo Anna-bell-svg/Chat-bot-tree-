@@ -5,6 +5,7 @@ const CHAT_HISTORY_KEY = "nhan_xanh_chat_history_v1";
 const CHAT_THREADS_KEY = "nhan_xanh_chat_threads_v2";
 const ACTIVE_THREAD_KEY = "nhan_xanh_active_thread_v2";
 const SIDEBAR_COLLAPSED_KEY = "nhan_xanh_sidebar_collapsed_v1";
+const GUIDED_TOUR_DONE_KEY = "nhan_xanh_guided_tour_done_v1";
 const MAX_SAVED_MESSAGES = 40;
 const MAX_SAVED_THREADS = 30;
 
@@ -333,3 +334,22 @@ export function saveSidebarCollapsed(collapsed: boolean): void {
     // Ignore local storage errors.
   }
 }
+
+export function loadGuidedTourDone(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(GUIDED_TOUR_DONE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveGuidedTourDone(done: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(GUIDED_TOUR_DONE_KEY, done ? "1" : "0");
+  } catch {
+    // Ignore local storage errors.
+  }
+}
+

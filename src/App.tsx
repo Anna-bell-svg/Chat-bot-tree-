@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { AnonymousSharingInfoModal } from "@/src/components/AnonymousSharingInfoModal";
 import { ChatSidebar } from "@/src/components/ChatSidebar";
 import { ChatView, type ChatViewHandle } from "@/src/components/ChatView";
@@ -6,6 +6,10 @@ import { DeveloperModeModal } from "@/src/components/DeveloperModeModal";
 import { DevToolsModal } from "@/src/components/DevToolsModal";
 import { ErrorBoundary } from "@/src/components/ErrorBoundary";
 import { FaqBankModal } from "@/src/components/FaqBankModal";
+import {
+  GuidedTourOverlay,
+  type GuidedTourMode,
+} from "@/src/components/GuidedTourOverlay";
 import { LiveCameraModal } from "@/src/components/LiveCameraModal";
 import { DesktopSideRail } from "@/src/components/NavShell";
 import { TrainingHubModal } from "@/src/components/TrainingHubModal";
@@ -33,6 +37,7 @@ import {
   deriveThreadTitle,
   loadActiveThreadId,
   loadChatThreads,
+  loadGuidedTourDone,
   loadLanguage,
   loadPermissionPromptSeen,
   loadShareConsent,
@@ -40,6 +45,7 @@ import {
   saveActiveThreadId,
   saveChatHistory,
   saveChatThreads,
+  saveGuidedTourDone,
   saveLanguage,
   savePermissionPromptSeen,
   saveShareConsent,
@@ -108,6 +114,17 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
     loadSidebarCollapsed()
   );
+  const [guideMode, setGuideMode] = useState<GuidedTourMode>(() => {
+    if (typeof window === "undefined") return "closed";
+    const pathname = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("guide") === "1") return "welcome";
+    const isEasyRoute =
+      pathname === "/de-dung" || pathname.startsWith("/de-dung/");
+    if (!isEasyRoute) return "closed";
+    return loadGuidedTourDone() ? "closed" : "welcome";
+  });
+  const [guideStepIndex, setGuideStepIndex] = useState<number>(0);
   const [devModalOpen, setDevModalOpen] = useState(false);
   const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [language, setLanguage] = useState<AppLanguage>(() => loadLanguage());
@@ -287,6 +304,38 @@ export default function App() {
     setLanguage(next);
     saveLanguage(next);
   };
+
+  const handleOpenGuide = useCallback(() => {
+    setFaqModalOpen(false);
+    setSharingInfoOpen(false);
+    setCameraModalOpen(false);
+    setGuideStepIndex(0);
+    setGuideMode("welcome");
+  }, []);
+
+  const handleStartGuide = useCallback(() => {
+    setGuideStepIndex(0);
+    setGuideMode("active");
+  }, []);
+
+  const handleCloseGuide = useCallback((dontShowAgain: boolean) => {
+    if (dontShowAgain) {
+      saveGuidedTourDone(true);
+    }
+    setGuideMode("closed");
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarMobileOpen(false);
+    }
+  }, []);
+
+  const handleGuideSidebarState = useCallback((needsSidebar: boolean) => {
+    if (typeof window === "undefined") return;
+    if (window.innerWidth < 768) {
+      setSidebarMobileOpen(needsSidebar);
+    } else if (needsSidebar) {
+      setSidebarCollapsed(false);
+    }
+  }, []);
 
   const handleDevLogout = () => {
     const token = devToken;
@@ -1185,6 +1234,7 @@ export default function App() {
           onToggleSidebarCollapse={() => setSidebarCollapsed((prev) => !prev)}
           onChangeLanguage={handleChangeLanguage}
           onOpenFaq={() => setFaqModalOpen(true)}
+          onOpenGuide={handleOpenGuide}
           onOpenDevTools={() => setDevToolsOpen(true)}
           onResetToChat={() => {
             setFaqModalOpen(false);
@@ -1246,6 +1296,7 @@ export default function App() {
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapse={() => setSidebarCollapsed((prev) => !prev)}
             onNewChat={handleNewChat}
+            onOpenGuide={handleOpenGuide}
             onLogoDevTrigger={() => setDevModalOpen(true)}
           />
         </main>
@@ -1331,6 +1382,16 @@ export default function App() {
           onUnlock={(token) => setDevToken(token)}
           onLock={handleDevLogout}
           onClose={() => setDevModalOpen(false)}
+        />
+
+        <GuidedTourOverlay
+          mode={guideMode}
+          stepIndex={guideStepIndex}
+          language={language}
+          onStart={handleStartGuide}
+          onStepChange={setGuideStepIndex}
+          onClose={handleCloseGuide}
+          onRequestSidebarState={handleGuideSidebarState}
         />
       </div>
     </ErrorBoundary>

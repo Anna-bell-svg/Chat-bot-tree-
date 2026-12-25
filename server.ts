@@ -1007,6 +1007,15 @@ async function startServer() {
   app.get("/showcase", (_req, res) => {
     res.redirect(302, "/gioi-thieu/");
   });
+  app.get("/de-dung", (req, res, next) => {
+    if (!req.path.endsWith("/")) {
+      const qIdx = req.url.indexOf("?");
+      const query = qIdx >= 0 ? req.url.slice(qIdx) : "";
+      res.redirect(302, `/de-dung/${query}`);
+      return;
+    }
+    next();
+  });
 
   if (isProduction) {
     const distDir = path.resolve(__dirname, "dist");

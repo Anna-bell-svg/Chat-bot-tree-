@@ -123,6 +123,29 @@ export interface TranslationBundle {
     body: string;
     reload: string;
   };
+  guide: {
+    replayLabel: string;
+    replayAria: string;
+    welcomeBadge: string;
+    welcomeTitle: string;
+    welcomeBody: string;
+    welcomeNote: string;
+    startBtn: string;
+    skipToUseBtn: string;
+    dontShowAgainLabel: string;
+    prevBtn: string;
+    nextBtn: string;
+    finishBtn: string;
+    skipBtn: string;
+    stepLabelPrefix: string;
+    steps: {
+      media: { title: string; body: string };
+      composer: { title: string; body: string };
+      faq: { title: string; body: string };
+      privacy: { title: string; body: string };
+      language: { title: string; body: string };
+    };
+  };
   followUpQuestions: Record<FollowUpQuestionId, { prompt: string; hint: string }>;
   classNames: Record<string, string>;
   statusDefaultAdvice: Record<string, string>;
@@ -311,6 +334,46 @@ const VI: TranslationBundle = {
     title: "Ứng dụng gặp trục trặc nhỏ",
     body: "Bạn bấm tải lại trang để tiếp tục kiểm tra lá nhãn nhé.",
     reload: "Tải lại ứng dụng",
+  },
+  guide: {
+    replayLabel: "Hướng dẫn",
+    replayAria: "Mở hướng dẫn 5 bước dễ dùng",
+    welcomeBadge: "Dành cho người mới",
+    welcomeTitle: "Tôi chỉ bạn cách dùng trong 5 bước ngắn nhé",
+    welcomeBody:
+      "Bản dễ dùng vẫn giữ nguyên đầy đủ mọi chức năng gốc của Nhãn Xanh. Tôi sẽ lần lượt chỉ vào từng nút thật để bạn thao tác ngay không lo nhầm.",
+    welcomeNote:
+      "Lưu ý: Mọi kết quả chỉ là sàng lọc ban đầu. Khi nghi bệnh chổi rồng hoặc có dấu hiệu lạ, bạn nên báo cán bộ khuyến nông địa phương kiểm tra trước khi xử lý.",
+    startBtn: "Bắt đầu hướng dẫn",
+    skipToUseBtn: "Bỏ qua để dùng ngay",
+    dontShowAgainLabel: "Không tự hiện lại trên thiết bị này",
+    prevBtn: "Quay lại",
+    nextBtn: "Tiếp theo",
+    finishBtn: "Hoàn tất",
+    skipBtn: "Bỏ qua",
+    stepLabelPrefix: "Bước",
+    steps: {
+      media: {
+        title: "Chụp hoặc chọn ảnh lá nhãn",
+        body: "Bạn nhấn Camera để chụp trực tiếp lá hoặc chồi non đủ sáng, hoặc nhấn Ảnh từ tệp để chọn ảnh đã chụp sẵn trên máy.",
+      },
+      composer: {
+        title: "Hỏi bằng chữ hoặc giọng nói",
+        body: "Bạn gõ câu hỏi về lá nhãn vào ô này, hoặc nhấn biểu tượng micro để nói trực tiếp bằng tiếng Việt hay tiếng Anh rồi gửi đi.",
+      },
+      faq: {
+        title: "Kho 1.000.000 tổ hợp & 10.000 câu gốc",
+        body: "Nhấn mục 1M câu để tra cứu nhanh ngay cả khi mạng yếu hoặc không có mạng, sau đó chọn câu phù hợp để đưa thẳng vào cuộc trò chuyện.",
+      },
+      privacy: {
+        title: "Lịch sử & Quyền riêng tư",
+        body: "Tại đây bạn xem lại các cuộc trò chuyện cũ và bật/tắt Đóng góp mẫu ẩn danh. Nhấn nút dấu chấm than (!) bên cạnh để đọc rõ cách bảo vệ dữ liệu.",
+      },
+      language: {
+        title: "Đổi ngôn ngữ Việt / Anh",
+        body: "Nhấn nút VI / EN để chuyển toàn bộ giao diện, câu hỏi nhanh và câu trả lời sang tiếng Việt hoặc tiếng Anh. Bạn có thể mở lại hướng dẫn bất cứ lúc nào từ biểu tượng dấu hỏi (?).",
+      },
+    },
   },
   followUpQuestions: {
     la_non_chum: {
@@ -526,6 +589,46 @@ const EN: TranslationBundle = {
     title: "Something went wrong",
     body: "Please reload the page to continue checking your longan leaves.",
     reload: "Reload app",
+  },
+  guide: {
+    replayLabel: "Guide",
+    replayAria: "Open 5-step quick guide",
+    welcomeBadge: "Quick starter guide",
+    welcomeTitle: "Let me show you around in 5 short steps",
+    welcomeBody:
+      "This beginner-friendly entry keeps 100% of Nhãn Xanh's original features. I will highlight each real button one by one so you can get started comfortably.",
+    welcomeNote:
+      "Note: Results are initial screenings only. If witches' broom or unusual signs appear, ask a local agricultural extension officer to confirm before taking action.",
+    startBtn: "Start guide",
+    skipToUseBtn: "Skip and start",
+    dontShowAgainLabel: "Don't show automatically on this device",
+    prevBtn: "Back",
+    nextBtn: "Next",
+    finishBtn: "Done",
+    skipBtn: "Skip",
+    stepLabelPrefix: "Step",
+    steps: {
+      media: {
+        title: "Capture or pick a leaf photo",
+        body: "Tap Camera to snap a close-up of a young shoot or leaf in good light, or tap From files to choose an existing photo on your device.",
+      },
+      composer: {
+        title: "Ask by text or voice",
+        body: "Type your question here, or tap the microphone icon to speak in Vietnamese or English before sending.",
+      },
+      faq: {
+        title: "1,000,000 Q&A & 10,000 base library",
+        body: "Open 1M Q&A to search quickly even offline, then insert any helpful answer straight into your conversation.",
+      },
+      privacy: {
+        title: "History & Privacy controls",
+        body: "Review past conversations here and toggle anonymous sample contribution. Tap the exclamation (!) button beside it to see how your privacy is protected.",
+      },
+      language: {
+        title: "Switch Vietnamese / English",
+        body: "Tap VI / EN to switch the entire app and replies between Vietnamese and English. You can replay this guide anytime using the question (?) button.",
+      },
+    },
   },
   followUpQuestions: {
     la_non_chum: {

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   BookOpen,
   FlaskConical,
+  HelpCircle,
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
@@ -16,6 +17,7 @@ interface DesktopSideRailProps {
   onToggleSidebarCollapse?: () => void;
   onChangeLanguage: (lang: AppLanguage) => void;
   onOpenFaq: () => void;
+  onOpenGuide?: () => void;
   onOpenDevTools?: () => void;
   onResetToChat?: () => void;
   onLogoDevTrigger?: () => void;
@@ -94,6 +96,7 @@ export function DesktopSideRail({
   onToggleSidebarCollapse,
   onChangeLanguage,
   onOpenFaq,
+  onOpenGuide,
   onOpenDevTools,
   onResetToChat,
   onLogoDevTrigger,
@@ -161,6 +164,7 @@ export function DesktopSideRail({
 
           <button
             type="button"
+            data-tour="faq-desktop"
             onClick={onOpenFaq}
             title={isEn ? "1,000,000 Q&A Library" : "Kho 1.000.000 câu hỏi"}
             aria-label={isEn ? "1,000,000 Q&A Library" : "Kho 1.000.000 câu hỏi"}
@@ -231,8 +235,20 @@ export function DesktopSideRail({
             )}
           </button>
         ) : null}
+        {onOpenGuide ? (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            title={t.guide.replayLabel}
+            aria-label={t.guide.replayAria}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/15 hover:text-white"
+          >
+            <HelpCircle className="h-5 w-5" />
+          </button>
+        ) : null}
         <button
           type="button"
+          data-tour="lang-desktop"
           onClick={() => onChangeLanguage(language === "vi" ? "en" : "vi")}
           title={t.langSwitchAria}
           aria-label={t.langSwitchAria}

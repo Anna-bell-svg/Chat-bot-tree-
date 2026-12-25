@@ -313,6 +313,7 @@ function SidebarContent({
         </div>
         <button
           type="button"
+          data-tour="faq-sidebar"
           onClick={() => {
             onOpenFaq();
             onCloseMobile();
@@ -335,7 +336,10 @@ function SidebarContent({
         </button>
 
         {/* Renamed anonymous sample contribution switch with ! explanation button */}
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F5F7F5] px-2.5 py-2">
+        <div
+          data-tour="privacy"
+          className="flex items-center justify-between gap-2 rounded-xl bg-[#F5F7F5] px-2.5 py-2"
+        >
           <div className="flex min-w-0 items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#24613A]" />
             <div className="min-w-0">
@@ -467,11 +471,11 @@ export function ChatSidebar(props: ChatSidebarProps) {
           }
         >
           <div
-            className="fixed inset-0 bg-[#1F241E]/40 backdrop-blur-[1px]"
+            className="nx-fade-in fixed inset-0 bg-[#1F241E]/40 backdrop-blur-[1px]"
             onClick={props.onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="pb-safe relative z-10 flex h-full w-[84vw] max-w-[320px] flex-col shadow-2xl">
+          <aside className="nx-drawer-in pb-safe relative z-10 flex h-full w-[84vw] max-w-[320px] flex-col shadow-2xl">
             <SidebarContent {...props} showCloseButton={true} />
           </aside>
         </div>

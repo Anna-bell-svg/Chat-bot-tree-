@@ -49,7 +49,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg}'],
           globIgnores: ['**/data/faq_10000/**'],
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/gioi-thieu(\/|$)/, /^\/showcase(\/|$)/],
           runtimeCaching: [
             {
               urlPattern: /\/data\/faq_10000\/.*\.json$/i,
