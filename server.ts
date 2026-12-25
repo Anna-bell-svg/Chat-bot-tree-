@@ -241,7 +241,8 @@ app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "nhan-xanh",
-    version: "3.0.0",
+    version: "0.3.0",
+    stage: "Thử nghiệm",
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
@@ -495,7 +496,8 @@ app.get("/api/dev/status", (req, res) => {
     return;
   }
   res.json({
-    version: "3.0.0",
+    version: "0.3.0",
+    stage: "Thử nghiệm",
     service: "nhan-xanh",
     nodeVersion: process.version,
     uptimeSeconds: Math.round(process.uptime()),

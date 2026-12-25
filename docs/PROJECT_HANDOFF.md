@@ -1,4 +1,4 @@
-# Tài liệu Nền tảng & Bàn giao Dự án — Nhãn Xanh (`v3.0.0`)
+# Tài liệu Nền tảng & Bàn giao Dự án — Nhãn Xanh (`v0.3.0` · Thử nghiệm)
 
 Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết định đã chốt, dữ liệu kiểm thử thật, hồ sơ cuộc thi **Zenius National Championship 2026–2027** và hướng dẫn tiếp tục phát triển trên **VS Code + Google Antigravity + GitHub**.
 
@@ -15,7 +15,7 @@ Tài liệu này gom toàn bộ bối cảnh sản phẩm, kiến trúc, quyết
 | Hạng mục | Thông tin hiện tại |
 | --- | --- |
 | **Tên sản phẩm** | **Nhãn Xanh** — Sàng lọc sớm bệnh chổi rồng trên cây nhãn (*Dimocarpus longan*) & trợ lý hỏi đáp song ngữ |
-| **Phiên bản** | **`v3.0.0`** *(xem bảng lịch sử ở Mục 5)* |
+| **Phiên bản** | **`v0.3.0` (Thử nghiệm)** *(xem bảng lịch sử ở Mục 5)* |
 | **Giấy phép** | Mã nguồn mở **MIT** (`LICENSE`) |
 | **Ngôn ngữ giao diện & AI** | Song ngữ đồng bộ **Tiếng Việt / English (`VI | EN`)** |
 | **Đăng nhập** | Không cần đăng nhập (không thu thập tên, SĐT, địa chỉ, GPS) |
@@ -128,11 +128,11 @@ Toàn bộ 18 ảnh đều lấy từ **Wikimedia Commons** (không dùng ảnh 
 - **Khắc phục lỗi xem trước đám mây:** `server.ts` tắt WebSocket HMR khi chạy dưới `.run.app` (hoặc `DISABLE_HMR=true`) và vá an toàn `connect`, `disconnect`, `send`, `ws.send` của `/@vite/client` để `vite-plugin-pwa` không ném lỗi khi gửi thông báo dev.
 
 ### Lịch sử phiên bản (quy ước gom bản cũ thành `0.1`)
-- **`v3.0.0` *(hiện tại — 2026-12-24)*:** Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn linh hoạt, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), hợp nhất **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat với chống trùng SHA-256), làm rõ **Đóng góp mẫu ẩn danh** kèm nút **`!`**.
-- **`v2.2.0` *(trước đại tu giao diện — 2026-12-23)*:** Ẩn danh hóa bảng STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), chia nhỏ **10.000 câu hỏi gốc** thành 10 tệp chủ đề offline và nền tảng nạp dữ liệu hàng loạt trước đợt đại tu giao diện `v3.0.0`.
-- **`v0.2.1` *(2026-12-21)*:** Dev Mode xác thực máy chủ, thư viện ảnh tester offline (IndexedDB), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, chặn lỗi WebSocket dev, hồ sơ ZNC 2026–2027.
-- **`v0.2.0` *(2026-12-21)*:** Song ngữ VI/EN hoàn chỉnh, khung chat kiểu Zalo (ảnh + micro), 3.000 FAQ offline, nhớ 24 tin nhắn, PWA, bộ triển khai Docker/Render, ảnh mẫu Wikimedia thay ảnh AI, chuẩn hóa `khuyến nghị / khuyến nông`.
-- **`v0.1.0` *(gom mọi bản trước `0.2.0`)*:** Bản nền sàng lọc 3 lớp qua `server.ts`, 4 câu hỏi triệu chứng, MobileNetV2 cục bộ tùy chọn, quy chuẩn STEM và Firestore chỉ-ghi.
+- **`v0.3.0` *(Thử nghiệm · hiện tại — 2026-12-24)*:** Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn linh hoạt, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), hợp nhất **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat với chống trùng SHA-256), làm rõ **Đóng góp mẫu ẩn danh** kèm nút **`!`**.
+- **`v0.2.2` *(Thử nghiệm · trước đại tu giao diện — 2026-12-23)*:** Ẩn danh hóa bảng STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), chia nhỏ **10.000 câu hỏi gốc** thành 10 tệp chủ đề offline và nền tảng nạp dữ liệu hàng loạt trước đợt đại tu giao diện `v0.3.0`.
+- **`v0.2.1` *(Thử nghiệm — 2026-12-21)*:** Dev Mode xác thực máy chủ, thư viện ảnh tester offline (IndexedDB), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, chặn lỗi WebSocket dev, hồ sơ ZNC 2026–2027.
+- **`v0.2.0` *(Thử nghiệm — 2026-12-21)*:** Song ngữ VI/EN hoàn chỉnh, khung chat kiểu Zalo (ảnh + micro), 3.000 FAQ offline, nhớ 24 tin nhắn, PWA, bộ triển khai Docker/Render, ảnh mẫu Wikimedia thay ảnh AI, chuẩn hóa `khuyến nghị / khuyến nông`.
+- **`v0.1.0` *(Thử nghiệm · gom mọi bản trước `0.2.0`)*:** Bản nền sàng lọc 3 lớp qua `server.ts`, 4 câu hỏi triệu chứng, MobileNetV2 cục bộ tùy chọn, quy chuẩn STEM và Firestore chỉ-ghi.
 
 ---
 
@@ -147,7 +147,7 @@ Toàn bộ 18 ảnh đều lấy từ **Wikimedia Commons** (không dùng ảnh 
 
 ## 7. Checklist mở dự án trên VS Code + Google Antigravity + GitHub
 
-1. **Đồng bộ từ AI Studio sang GitHub:** Dùng nút **GitHub** trong AI Studio để đẩy mã nguồn (`v3.0.0`, kèm `AGENTS.md` và `docs/PROJECT_HANDOFF.md`) lên repo. Đặt chế độ **Private** và mời thành viên/GVHD làm Collaborator.
+1. **Đồng bộ từ AI Studio sang GitHub:** Dùng nút **GitHub** trong AI Studio để đẩy mã nguồn (`v0.3.0` · Thử nghiệm, kèm `AGENTS.md` và `docs/PROJECT_HANDOFF.md`) lên repo. Đặt chế độ **Private** và mời thành viên/GVHD làm Collaborator.
 2. **Mở trên VS Code:**
    ```bash
    git clone https://github.com/Anna-bell-svg/Chat-bot-tree-.git

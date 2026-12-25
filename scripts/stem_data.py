@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-stem_data.py (bản đã vá cho Nhãn Xanh v3.0.0) - Kiểm tra và chia tập dữ liệu STEM.
+stem_data.py (bản đã vá cho Nhãn Xanh v0.3.0 · Thử nghiệm) - Kiểm tra và chia tập dữ liệu STEM.
 
 Quy chuẩn tên tệp: Giống_TìnhTrạng_BộPhận_STT.jpg (không phân biệt hoa/thường phần mở rộng & mã)
     Giống       : HC, DP, CV, MT, SN, T1

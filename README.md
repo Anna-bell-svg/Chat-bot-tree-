@@ -1,4 +1,4 @@
-# Nhãn Xanh — Phiên bản 3.0 (v3.0.0)
+# Nhãn Xanh — Phiên bản 0.3 (v0.3.0 · Thử nghiệm)
 
 Ứng dụng web mã nguồn mở (giấy phép **MIT**) hỗ trợ bạn sàng lọc sớm bệnh **chổi rồng** trên cây nhãn (*Dimocarpus longan*), trò chuyện song ngữ **Việt – Anh** và tra cứu **kho 1.000.000 tổ hợp câu hỏi offline** (kèm **10.000 câu hỏi gốc**).
 
@@ -77,8 +77,8 @@ GitHub Pages chỉ phục vụ tệp tĩnh nên **không chạy được** `/api
    - Vào Render → **New → Blueprint** → chọn kho GitHub → nhập `GEMINI_API_KEY` → triển khai.
 2. **Docker (VPS, Railway, Hugging Face Spaces...):**
    ```bash
-   docker build -t nhan-xanh:3.0 .
-   docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:3.0
+   docker build -t nhan-xanh:0.3 .
+   docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:0.3
    ```
 
 ### Lệnh kiểm tra & tạo tài nguyên
@@ -94,7 +94,7 @@ node scripts/generate-icons.mjs    # Tạo lại bộ biểu tượng PNG PWA (1
 
 ## 3. Overview for Users & Growers (English)
 
-**Nhãn Xanh (v3.0.0)** is an open-source (**MIT**) bilingual web app designed to help longan growers, students, and home gardeners spot early signs of **witches' broom disease** (*Dimocarpus longan*) right from a phone or tablet — **no account required**.
+**Nhãn Xanh (v0.3.0 · Experimental)** is an open-source (**MIT**) bilingual web app designed to help longan growers, students, and home gardeners spot early signs of **witches' broom disease** (*Dimocarpus longan*) right from a phone or tablet — **no account required**.
 
 > **Safety Notice:** Screening results are **initial indicators only**, not an official diagnosis. Nhãn Xanh never prescribes chemical dosages. If witches' broom or unusual symptoms are suspected, please contact a local agricultural extension officer for an in-person inspection before taking action.
 
@@ -146,8 +146,8 @@ GitHub Pages only serves static assets and **cannot execute** `/api/analyze` or 
 - **Render Blueprint (recommended):** Connect this repository via `render.yaml` (`healthCheckPath: /api/health`, `startCommand: npm start`), set `GEMINI_API_KEY` and `DEV_MODE_PASSCODE`, and deploy.
 - **Docker (VPS, Railway, Hugging Face Spaces):**
   ```bash
-  docker build -t nhan-xanh:3.0 .
-  docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:3.0
+  docker build -t nhan-xanh:0.3 .
+  docker run -d -p 3000:3000 -e GEMINI_API_KEY="YOUR_KEY" nhan-xanh:0.3
   ```
 
 ### Useful Scripts
@@ -165,11 +165,11 @@ node scripts/generate-icons.mjs    # Regenerate PWA PNG icon suite
 
 | Phiên bản | Nội dung chính | Key Highlights |
 | --- | --- | --- |
-| **v3.0.0** *(hiện tại)* | Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn được, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ nguyên **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), gộp **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat), đổi tên **Đóng góp mẫu ẩn danh** kèm nút **`!`**. | Single-page Zalo-style 3-column overhaul, **1,000,000 offline Q&A matrix** + hard-question reasoning (preserving **10,000 base Q&As**), auto device language detection, unified Dev Mode Training & STEM Hub with auto chat-photo saving, clarified anonymous contribution toggle (`!`). |
-| **v2.2.0** *(trước đại tu giao diện)* | Ẩn danh hóa bảng STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), ra mắt kho **10.000 câu hỏi gốc** chia 10 tệp chủ đề offline, nền tảng nạp dữ liệu hàng loạt trước đợt đại tu giao diện `v3.0.0`. | Anonymized 6-variety STEM tracking, sharded **10,000 base Q&A bank** (10 topics), and bulk dataset ingestion foundations prior to the `v3.0.0` UI overhaul. |
-| **v0.2.1** | Tách Dev Mode (7 lần nhấn logo + mật khẩu máy chủ), thư viện ảnh tester offline (**IndexedDB**), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, hồ sơ ZNC 2026–2027 (Bảng A · THPT · Vòng Loại). | Server-verified Dev Mode, offline IndexedDB tester library, 15+3 simulation set, Camera ↔ Chat dual-sync, foldable/cross-engine polish, ZNC Round 1 dossier. |
-| **v0.2.0** | Song ngữ **VI \| EN**, khung chat gọn kiểu Zalo + micro/ảnh, ngân hàng **3.000 câu hỏi offline**, bộ nhớ 24 tin nhắn, **PWA**, cấu hình Docker/Render & chuẩn hóa thuật ngữ *khuyến nghị / khuyến nông*. | Bilingual VI/EN parity, Zalo-style chat composer, 3,000 offline Q&A bank, 24-message memory, PWA installability, Docker/Render deployment pack. |
-| **v0.1.0** | *(Gom các bản trước `0.2.0`)* Bản nền đầu tiên: Sàng lọc 3 lớp qua máy chủ trung gian, 4 câu hỏi xác nhận triệu chứng, hỗ trợ MobileNetV2 cục bộ, quy chuẩn STEM và lưu mẫu ẩn danh Firestore chỉ-ghi. | *(All pre-`0.2.0` builds)* Initial 3-class server-proxied screening, 4 follow-up questions, optional local MobileNetV2, STEM naming rules, and write-only Firestore consent flow. |
+| **v0.3.0** *(Thử nghiệm · hiện tại)* | Đại tu giao diện 1 trang kiểu Zalo (3 cột thu gọn được, thanh công cụ chat gọn), **kho 1.000.000 tổ hợp offline** + bộ suy luận câu hỏi khó/bất ngờ (giữ nguyên **10.000 câu gốc**), tự nhận diện ngôn ngữ thiết bị (`VI/EN`), gộp **Huấn luyện & STEM** vào Dev Mode (lưu ảnh thật tự động từ chat), đổi tên **Đóng góp mẫu ẩn danh** kèm nút **`!`**. | *(Experimental)* Single-page Zalo-style 3-column overhaul, **1,000,000 offline Q&A matrix** + hard-question reasoning (preserving **10,000 base Q&As**), auto device language detection, unified Dev Mode Training & STEM Hub with auto chat-photo saving, clarified anonymous contribution toggle (`!`). |
+| **v0.2.2** *(Thử nghiệm · trước đại tu giao diện)* | Ẩn danh hóa bảng STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), ra mắt kho **10.000 câu hỏi gốc** chia 10 tệp chủ đề offline, nền tảng nạp dữ liệu hàng loạt trước đợt đại tu giao diện `v0.3.0`. | *(Experimental)* Anonymized 6-variety STEM tracking, sharded **10,000 base Q&A bank** (10 topics), and bulk dataset ingestion foundations prior to the `v0.3.0` UI overhaul. |
+| **v0.2.1** *(Thử nghiệm)* | Tách Dev Mode (7 lần nhấn logo + mật khẩu máy chủ), thư viện ảnh tester offline (**IndexedDB**), bộ mô phỏng 15+3 ảnh, đồng bộ Chụp ảnh ↔ Trò chuyện, thích ứng màn hình gập Samsung Fold 1 & đa trình duyệt, hồ sơ ZNC 2026–2027 (Bảng A · THPT · Vòng Loại). | *(Experimental)* Server-verified Dev Mode, offline IndexedDB tester library, 15+3 simulation set, Camera ↔ Chat dual-sync, foldable/cross-engine polish, ZNC Round 1 dossier. |
+| **v0.2.0** *(Thử nghiệm)* | Song ngữ **VI \| EN**, khung chat gọn kiểu Zalo + micro/ảnh, ngân hàng **3.000 câu hỏi offline**, bộ nhớ 24 tin nhắn, **PWA**, cấu hình Docker/Render & chuẩn hóa thuật ngữ *khuyến nghị / khuyến nông*. | *(Experimental)* Bilingual VI/EN parity, Zalo-style chat composer, 3,000 offline Q&A bank, 24-message memory, PWA installability, Docker/Render deployment pack. |
+| **v0.1.0** *(Thử nghiệm)* | *(Gom các bản trước `0.2.0`)* Bản nền đầu tiên: Sàng lọc 3 lớp qua máy chủ trung gian, 4 câu hỏi xác nhận triệu chứng, hỗ trợ MobileNetV2 cục bộ, quy chuẩn STEM và lưu mẫu ẩn danh Firestore chỉ-ghi. | *(Experimental · all pre-`0.2.0` builds)* Initial 3-class server-proxied screening, 4 follow-up questions, optional local MobileNetV2, STEM naming rules, and write-only Firestore consent flow. |
 
 Xem chi tiết từng thay đổi trong [CHANGELOG.md](CHANGELOG.md).
 

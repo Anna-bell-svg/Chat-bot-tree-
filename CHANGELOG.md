@@ -1,6 +1,6 @@
 # Nhật ký phiên bản (Changelog)
 
-## v3.0.0 (2026-12-24)
+## v0.3.0 — Thử nghiệm (2026-12-24)
 
 ### Tiếng Việt
 - **Đại tu giao diện một trang kiểu Zalo (3 cột thu gọn linh hoạt):** Hợp nhất luồng Sàng lọc & Trò chuyện vào một không gian duy nhất với thanh điều hướng dọc có nhãn gọn (`Chat`, `1M câu`, `DEV`), thanh lịch sử cuộc trò chuyện có thể thu gọn/mở rộng mượt mà (lưu tùy chọn cục bộ), và thanh công cụ chat tinh gọn chỉ giữ nút **Camera** & **Ảnh từ tệp**.
@@ -16,21 +16,21 @@
 - **Unified Dev Mode Training & STEM Hub:** Removed standalone STEM/Training controls from standard user UI and merged them into a 5-tab Dev Mode workbench covering 6 anonymized longan varieties (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`), automatic SHA-256 deduplicated local saving of real chat photos (`IndexedDB`), bulk ZIP/folder/multi-image upload, local TF.js CNN training, and a confusion-matrix error review loop.
 - **Clearer anonymous contribution UX:** Renamed the switch to **Contribute samples (anon)** with an inline **`!`** info modal explaining write-only cloud fields vs. local device storage.
 
-## v2.2.0 (2026-12-23)
+## v0.2.2 — Thử nghiệm (2026-12-23)
 
 ### Tiếng Việt
-- **Phiên bản ngay trước đợt đại tu giao diện `v3.0.0` (nâng từ `v0.2.1`):**
+- **Phiên bản thử nghiệm ngay trước đợt đại tu giao diện `v0.3.0` (nâng từ `v0.2.1`):**
   - Ẩn danh hóa hoàn toàn bảng theo dõi STEM sang 6 giống nhãn (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`, mục tiêu 600 ảnh) và loại bỏ tên cá nhân khỏi mã nguồn/báo cáo.
   - Bổ sung nền tảng kho câu hỏi chia nhỏ **10.000 câu song ngữ** (`public/data/faq_10000/` gồm 10 tệp chủ đề × 1.000 câu) để tải nhanh trên 4G và dùng offline.
-  - Hoàn thiện công cụ kiểm định cục bộ, nạp dữ liệu hàng loạt và khung đánh giá ảnh STEM trước khi hợp nhất hoàn toàn vào giao diện mới của `v3.0.0`.
+  - Hoàn thiện công cụ kiểm định cục bộ, nạp dữ liệu hàng loạt và khung đánh giá ảnh STEM trước khi hợp nhất hoàn toàn vào giao diện mới của `v0.3.0`.
 
 ### English
-- **Pre-UI-overhaul release preceding `v3.0.0` (succeeding `v0.2.1`):**
+- **Experimental pre-UI-overhaul release preceding `v0.3.0` (succeeding `v0.2.1`):**
   - Anonymized STEM tracking to 6 longan variety codes (`HC`, `DP`, `CV`, `MT`, `SN`, `T1`, 600-photo target) with zero personal names.
   - Introduced the sharded **10,000 bilingual Q&A bank** (`public/data/faq_10000/`, 10 topic shards × 1,000 entries) for fast mobile loading and offline caching.
-  - Built out bulk dataset ingestion and STEM cross-checking foundations ahead of the full `v3.0.0` layout consolidation.
+  - Built out bulk dataset ingestion and STEM cross-checking foundations ahead of the full `v0.3.0` layout consolidation.
 
-## v0.2.1 (2026-12-21)
+## v0.2.1 — Thử nghiệm (2026-12-21)
 
 ### Tiếng Việt
 - **Chế độ nhà phát triển (Dev Mode) xác thực máy chủ:** Tách biệt hoàn toàn công cụ kỹ thuật bằng thao tác nhấn 7 lần vào logo Nhãn Xanh kèm mật khẩu qua biến `DEV_MODE_PASSCODE` phía máy chủ (không lưu cứng mật khẩu ở trình duyệt).
@@ -46,7 +46,7 @@
 - **Foldable & cross-engine polish:** Added Samsung Fold 1 cover/unfolded layouts, ultra-short landscape header tabs, Chromium/Gecko/WebKit fixes, and clean dev WebSocket suppression behind Cloud Run preview proxy.
 - **ZNC 2026–2027 Round 1 docs:** Added Table A High School project dossier and AI support / 18-photo Wikimedia attribution records.
 
-## v0.2.0 (2026-12-21)
+## v0.2.0 — Thử nghiệm (2026-12-21)
 
 ### Tiếng Việt
 - **Phân tích ảnh & trợ lý song ngữ Việt – Anh:** Hoàn thiện chuyển đổi **VI | EN** đồng bộ trên giao diện, phân tích ảnh máy chủ & MobileNetV2, tin nhắn trò chuyện, nhận diện giọng nói micro và hộp xin quyền camera/micro/ảnh.
@@ -68,7 +68,7 @@
 - Standardized Vietnamese agricultural terminology (`khuyến` / `khuyến nghị` / `khuyến nông`).
 - Restructured `README.md` into separate Vietnamese user, Vietnamese developer, English user, and English developer sections for **v0.2.0**.
 
-## v0.1.0 (Các bản trước 0.2)
+## v0.1.0 — Thử nghiệm (Các bản trước 0.2)
 
 ### Tiếng Việt
 - **Phiên bản nền đầu tiên (gom toàn bộ các bản thử nghiệm trước `0.2.0`):**

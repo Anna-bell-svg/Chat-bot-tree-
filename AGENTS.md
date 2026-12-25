@@ -1,4 +1,4 @@
-# AGENTS.md — Quy tắc làm việc cho AI Agent (Nhãn Xanh `v3.0.0`)
+# AGENTS.md — Quy tắc làm việc cho AI Agent (Nhãn Xanh `v0.3.0` · Thử nghiệm)
 
 Tệp này cung cấp ngữ cảnh và ràng buộc bắt buộc để AI coding agent (Google Antigravity hoặc công cụ tương thích trên VS Code) hiểu đúng dự án **Nhãn Xanh** ngay khi mở repository.
 
@@ -7,7 +7,7 @@ Tệp này cung cấp ngữ cảnh và ràng buộc bắt buộc để AI coding
 ---
 
 ## 1. Tổng quan dự án
-- **Sản phẩm:** **Nhãn Xanh (`v3.0.0`)** — ứng dụng web PWA mã nguồn mở (**MIT**), song ngữ **Việt – Anh (`VI | EN`)**, không cần đăng nhập.
+- **Sản phẩm:** **Nhãn Xanh (`v0.3.0` · Thử nghiệm)** — ứng dụng web PWA mã nguồn mở (**MIT**), song ngữ **Việt – Anh (`VI | EN`)**, không cần đăng nhập.
 - **Mục đích:** Hỗ trợ bạn sàng lọc sớm bệnh chổi rồng trên cây nhãn (*Dimocarpus longan*) qua ảnh lá/chồi kết hợp trò chuyện và **kho 1.000.000 tổ hợp offline** (kèm **10.000 câu hỏi gốc**).
 - **Stack chính:** React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + `vite-plugin-pwa` (Workbox) ở frontend; Express (`server.ts`, cổng `3000`, chạy dev qua `tsx server.ts`) ở backend; Firebase Firestore (`screening_submissions`, chỉ-ghi); tùy chọn TensorFlow.js (`@tensorflow/tfjs`) nạp MobileNetV2 cục bộ.
 

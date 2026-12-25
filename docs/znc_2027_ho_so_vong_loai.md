@@ -1,4 +1,4 @@
-# Hồ sơ Dự án Vòng Loại — Nhãn Xanh (v3.0.0)
+# Hồ sơ Dự án Vòng Loại — Nhãn Xanh (v0.3.0 · Thử nghiệm)
 
 **Cuộc thi:** Giải vô địch Zenius National Championship 2026–2027 (VSAR)  
 **Bảng thi:** Bảng A — Thiết kế giải pháp và xây dựng sản phẩm ứng dụng AI giải quyết vấn đề thực tiễn  
