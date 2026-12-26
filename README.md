@@ -75,6 +75,12 @@ npm run dev
 ```
 Mở trình duyệt tại `http://localhost:3000`.
 
+### Chatbot tri thức cục bộ (không cần khóa API)
+
+Nhánh thử nghiệm `prototype/local-knowledge-ai` bổ sung chế độ `AI_PROVIDER=local_knowledge` cho **trò chuyện văn bản**. Chế độ này lập chỉ mục 10.000 FAQ song ngữ đã có trong `public/data/faq_10000/`, xếp hạng theo độ liên quan, trả lời bằng nội dung tham chiếu và từ chối đoán khi không tìm thấy câu đủ sát. Không gọi Gemini/OpenRouter và không cần khóa API cho phần chat. Đây là truy xuất tri thức (RAG nhẹ), **không phải mô hình ngôn ngữ tự huấn luyện**. Phân tích ảnh vẫn cần một nhà cung cấp AI có hỗ trợ thị giác.
+
+Để thử riêng trên một dịch vụ Render mới trỏ vào nhánh này, đặt `AI_PROVIDER=local_knowledge` trong Environment. Không đổi biến này trên dịch vụ production hiện tại nếu bạn vẫn cần chat sinh ngôn ngữ tự nhiên và phân tích ảnh bằng AI đám mây.
+
 ### Biến môi trường
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |

@@ -19,6 +19,7 @@ import {
   type TopPrediction,
 } from "./src/shared/longan.ts";
 import { buildStemPromptReference } from "./src/shared/stem.ts";
+import { answerLocalKnowledge } from "./src/server/localKnowledgeAi.ts";
 import {
   normalizeAndVerifyProbs,
   validateAnalyzeRequest,
@@ -63,7 +64,7 @@ const CHAT_FIRST_TOKEN_TIMEOUT_MS = 12000;
 const SAFE_MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,119}$/;
 const SAFE_GEMINI_MODEL_RE = /^(?:models\/)?gemini-[a-zA-Z0-9._-]{1,79}$/i;
 
-type AiProviderMode = "auto" | "gemini" | "openai_compat";
+type AiProviderMode = "auto" | "gemini" | "openai_compat" | "local_knowledge";
 
 function getCleanEnv(name: string): string {
   const raw = process.env[name];
@@ -86,6 +87,7 @@ function getGeminiApiKey(): string {
 function getAiProviderMode(): AiProviderMode {
   const mode = getCleanEnv("AI_PROVIDER").toLowerCase();
   if (mode === "gemini") return "gemini";
+  if (mode === "local_knowledge" || mode === "local" || mode === "local_faq") return "local_knowledge";
   if (mode === "openai_compat" || mode === "openai-compat" || mode === "external") {
     return "openai_compat";
   }
@@ -265,6 +267,9 @@ function resolveProviderOrder(providerMode: AiProviderMode, geminiReady: boolean
   canFallbackToExternal: boolean;
   canFallbackToGemini: boolean;
 } {
+  if (providerMode === "local_knowledge") {
+    return { tryGeminiFirst: false, tryExternalFirst: false, canFallbackToExternal: false, canFallbackToGemini: false };
+  }
   if (providerMode === "openai_compat") {
     return {
       tryGeminiFirst: false,
@@ -1168,8 +1173,11 @@ app.get("/api/health", (_req, res) => {
   const externalCfg = getOpenAiCompatConfig();
   const externalReady = Boolean(externalCfg);
   const order = resolveProviderOrder(mode, geminiReady, externalReady);
-  const aiConfigured = order.tryExternalFirst || order.tryGeminiFirst;
-  const activeProvider = order.tryExternalFirst
+  const localKnowledgeReady = mode === "local_knowledge";
+  const aiConfigured = localKnowledgeReady || order.tryExternalFirst || order.tryGeminiFirst;
+  const activeProvider = localKnowledgeReady
+    ? "local_knowledge"
+    : order.tryExternalFirst
     ? "openai_compat"
     : order.tryGeminiFirst
       ? "gemini"
@@ -1186,7 +1194,9 @@ app.get("/api/health", (_req, res) => {
     aiProviderMode: mode,
     preferExternal: shouldPreferExternal(),
     aiModel:
-      activeProvider === "openai_compat" && externalCfg
+      activeProvider === "local_knowledge"
+        ? "faq-10k-local-retrieval"
+        : activeProvider === "openai_compat" && externalCfg
         ? externalCfg.chatModel
         : primaryModel,
     aiVisionModel:
@@ -1474,6 +1484,14 @@ app.post("/api/dev/logout", (req, res) => {
 });
 
 app.post("/api/analyze", async (req, res) => {
+  if (getAiProviderMode() === "local_knowledge") {
+    res.status(501).json({
+      error: "Chế độ tri thức cục bộ hiện chỉ hỗ trợ trò chuyện văn bản; phân tích ảnh vẫn cần cấu hình AI có khả năng đọc ảnh.",
+      errorCode: "LOCAL_KNOWLEDGE_TEXT_ONLY",
+    });
+    return;
+  }
+
   const body = getPlainBody(req.body);
   const rawLang = typeof body.language === "string" ? body.language : undefined;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
@@ -1551,6 +1569,33 @@ Required rules:
         : hasChatContext
           ? `Thông tin từ cuộc trò chuyện gần đây (kết hợp cùng ảnh nếu liên quan triệu chứng cây nhãn):\n${formattedChatContext}\n\nHãy phân tích ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.`
           : "Chưa có lịch sử trò chuyện trước đó. Hãy phân tích ảnh thuần từ hình ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.";
+
+    if (getAiProviderMode() === "local_knowledge") {
+      const contextText = lastResult?.name
+        ? `\\n\\nNgữ cảnh kết quả sàng lọc gần nhất: ${lastResult.name}; độ tin cậy ${typeof lastResult.confidence === "number" ? Math.round(lastResult.confidence * 100) + "%" : "chưa rõ"}; dấu hiệu: ${Array.isArray(lastResult.observations) ? lastResult.observations.join("; ") : "chưa có"}.`
+        : "";
+      const localAnswer = answerLocalKnowledge(lastHistoryItem.text + contextText, {
+        language: chatLang,
+        dataDir: path.join(ROOT_DIR, "public", "data", "faq_10000"),
+        references: cleanFaqRefs,
+        maxSources: 3,
+      });
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders?.();
+      const text = localAnswer.answer;
+      const chunkSize = 72;
+      for (let i = 0; i < text.length && !res.writableEnded; i += chunkSize) {
+        res.write(`data: ${JSON.stringify({ delta: text.slice(i, i + chunkSize) })}\\n\\n`);
+      }
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ done: true, provider: "local_knowledge", matched: localAnswer.matched, safetyTriggered: localAnswer.safetyTriggered, outOfScope: localAnswer.outOfScope, sources: localAnswer.sources })}\\n\\n`);
+        res.end();
+      }
+      return;
+    }
 
     const providerMode = getAiProviderMode();
     const externalCfg = getOpenAiCompatConfig();
