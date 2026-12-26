@@ -1570,33 +1570,6 @@ Required rules:
           ? `Thông tin từ cuộc trò chuyện gần đây (kết hợp cùng ảnh nếu liên quan triệu chứng cây nhãn):\n${formattedChatContext}\n\nHãy phân tích ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.`
           : "Chưa có lịch sử trò chuyện trước đó. Hãy phân tích ảnh thuần từ hình ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.";
 
-    if (getAiProviderMode() === "local_knowledge") {
-      const contextText = lastResult?.name
-        ? `\\n\\nNgữ cảnh kết quả sàng lọc gần nhất: ${lastResult.name}; độ tin cậy ${typeof lastResult.confidence === "number" ? Math.round(lastResult.confidence * 100) + "%" : "chưa rõ"}; dấu hiệu: ${Array.isArray(lastResult.observations) ? lastResult.observations.join("; ") : "chưa có"}.`
-        : "";
-      const localAnswer = answerLocalKnowledge(lastHistoryItem.text + contextText, {
-        language: chatLang,
-        dataDir: path.join(ROOT_DIR, "public", "data", "faq_10000"),
-        references: cleanFaqRefs,
-        maxSources: 3,
-      });
-      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-      res.setHeader("Cache-Control", "no-cache, no-transform");
-      res.setHeader("Connection", "keep-alive");
-      res.setHeader("X-Accel-Buffering", "no");
-      res.flushHeaders?.();
-      const text = localAnswer.answer;
-      const chunkSize = 72;
-      for (let i = 0; i < text.length && !res.writableEnded; i += chunkSize) {
-        res.write(`data: ${JSON.stringify({ delta: text.slice(i, i + chunkSize) })}\\n\\n`);
-      }
-      if (!res.writableEnded) {
-        res.write(`data: ${JSON.stringify({ done: true, provider: "local_knowledge", matched: localAnswer.matched, safetyTriggered: localAnswer.safetyTriggered, outOfScope: localAnswer.outOfScope, sources: localAnswer.sources })}\\n\\n`);
-        res.end();
-      }
-      return;
-    }
-
     const providerMode = getAiProviderMode();
     const externalCfg = getOpenAiCompatConfig();
     const geminiConfigured = Boolean(getGeminiApiKey());
@@ -2080,6 +2053,39 @@ app.post("/api/chat", async (req, res) => {
             content: [{ type: "text" as const, text: m.text }],
           }
     );
+
+    if (getAiProviderMode() === "local_knowledge") {
+      const contextText = lastResult?.name
+        ? `\n\nLatest screening context: ${lastResult.name}; confidence ${typeof lastResult.confidence === "number" ? Math.round(lastResult.confidence * 100) + "%" : "unknown"}; observations: ${Array.isArray(lastResult.observations) ? lastResult.observations.join("; ") : "none"}.`
+        : "";
+      const recentUserContext = cleanHistory
+        .filter((item) => item.role === "user")
+        .slice(-3, -1)
+        .map((item) => item.text)
+        .join("\n");
+      const query = [recentUserContext, lastHistoryItem.text, contextText].filter(Boolean).join("\n\n");
+      const localAnswer = answerLocalKnowledge(query, {
+        language: chatLang,
+        dataDir: path.join(ROOT_DIR, "public", "data", "faq_10000"),
+        references: cleanFaqRefs,
+        maxSources: 3,
+      });
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders?.();
+      const text = localAnswer.answer;
+      const chunkSize = 72;
+      for (let i = 0; i < text.length && !res.writableEnded; i += chunkSize) {
+        res.write(`data: ${JSON.stringify({ delta: text.slice(i, i + chunkSize) })}\n\n`);
+      }
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ done: true, provider: "local_knowledge", matched: localAnswer.matched, safetyTriggered: localAnswer.safetyTriggered, outOfScope: localAnswer.outOfScope, sources: localAnswer.sources })}\n\n`);
+        res.end();
+      }
+      return;
+    }
 
     const providerMode = getAiProviderMode();
     const externalCfg = getOpenAiCompatConfig();
