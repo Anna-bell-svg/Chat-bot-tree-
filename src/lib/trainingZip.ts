@@ -17,6 +17,15 @@ const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
 const MAX_STORED_EDGE = 384;
 const STORED_JPEG_QUALITY = 0.82;
 
+/** Guardrails so massive 2–3 GB datasets don't crash the browser tab. */
+export const MAX_BROWSER_ZIP_BYTES = 200 * 1024 * 1024;
+export const MAX_BROWSER_BATCH_BYTES = 200 * 1024 * 1024;
+export const MAX_BROWSER_BATCH_FILES = 500;
+
+function formatMb(bytes: number): string {
+  return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+}
+
 export interface ImportProgress {
   phase: "scanning" | "processing" | "saving" | "done";
   done: number;
@@ -130,10 +139,44 @@ export async function importDatasetFromFiles(params: {
   defaultLabel: ActiveClassKey;
   valRatio: number;
   existingHashes: Set<string>;
+  language?: "vi" | "en";
   onProgress?: (p: ImportProgress) => void;
 }): Promise<BulkImportSummary> {
   const { files, defaultLabel, valRatio, onProgress } = params;
+  const isEn = params.language === "en";
   const seenHashes = new Set<string>(params.existingHashes);
+
+  // Guardrail 1: Check raw non-ZIP batch count and total byte size before decoding.
+  const nonZipFiles = files.filter((f) => !f.name.toLowerCase().endsWith(".zip"));
+  if (nonZipFiles.length > MAX_BROWSER_BATCH_FILES) {
+    throw new Error(
+      isEn
+        ? `This batch has ${nonZipFiles.length} files (browser limit: ${MAX_BROWSER_BATCH_FILES} photos per batch). For 2–3 GB field datasets, run "python scripts/stem_data.py prepare --size 256 --zip", upload to Google Drive, and train on Google Colab (docs/nhan_xanh_colab_mobilenetv2.ipynb).`
+        : `Lô ảnh này có ${nonZipFiles.length} tệp (giới hạn trình duyệt: tối đa ${MAX_BROWSER_BATCH_FILES} ảnh/lần để tránh treo máy). Với bộ ảnh 2–3 GB, bạn hãy chạy "python scripts/stem_data.py prepare --size 256 --zip", tải lên Google Drive rồi huấn luyện bằng Google Colab (docs/nhan_xanh_colab_mobilenetv2.ipynb).`
+    );
+  }
+  const nonZipBytes = nonZipFiles.reduce((sum, f) => sum + f.size, 0);
+  if (nonZipBytes > MAX_BROWSER_BATCH_BYTES) {
+    throw new Error(
+      isEn
+        ? `Selected photos total ${formatMb(nonZipBytes)} (browser limit: 200 MB per batch). For large real-field sets (2–3 GB), use "python scripts/stem_data.py prepare --size 256 --zip" + Google Drive + Google Colab (docs/nhan_xanh_colab_mobilenetv2.ipynb).`
+        : `Tổng dung lượng ảnh đã chọn là ${formatMb(nonZipBytes)} (giới hạn trình duyệt: 200 MB/lần để tránh hết RAM). Với bộ ảnh thực địa 2–3 GB, bạn hãy dùng "python scripts/stem_data.py prepare --size 256 --zip" + Google Drive + Google Colab (docs/nhan_xanh_colab_mobilenetv2.ipynb).`
+    );
+  }
+
+  // Guardrail 2: Reject oversized ZIP files before invoking JSZip.loadAsync().
+  for (const file of files) {
+    if (
+      file.name.toLowerCase().endsWith(".zip") &&
+      file.size > MAX_BROWSER_ZIP_BYTES
+    ) {
+      throw new Error(
+        isEn
+          ? `ZIP file "${file.name}" is ${formatMb(file.size)} (browser limit: 200 MB). Opening 2–3 GB archives in a browser tab can crash it. Please compress with "python scripts/stem_data.py prepare --size 256 --zip", upload to Google Drive, and run docs/nhan_xanh_colab_mobilenetv2.ipynb on Colab.`
+          : `Tệp ZIP "${file.name}" nặng ${formatMb(file.size)} (giới hạn trình duyệt: 200 MB để tránh sập tab). Bạn hãy nén gọn bằng "python scripts/stem_data.py prepare --size 256 --zip", chép lên Google Drive rồi chạy docs/nhan_xanh_colab_mobilenetv2.ipynb trên Google Colab nhé.`
+      );
+    }
+  }
 
   let duplicatesSkipped = 0;
   let invalidSkipped = 0;

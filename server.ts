@@ -24,6 +24,13 @@ import {
   validateAnalyzeRequest,
   verifyScreeningInvariant,
 } from "./src/shared/contracts.ts";
+import {
+  detectLocalWebCommand,
+  extractCommandMarker,
+  validateExplainRequest,
+  validateExternalBaseUrl,
+  type WebCommand,
+} from "./src/shared/webCommands.ts";
 
 const STEM_PART_VALUES: readonly StemPartGuess[] = [
   "LA",
@@ -48,9 +55,15 @@ const ROOT_DIR =
 const isProduction = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT) || 3000;
 
-const DEFAULT_GEMINI_MODEL = "gemini-helium";
-const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
-const SAFE_MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_FALLBACK_MODEL = "gemini-helium";
+const DEFAULT_OPENAI_COMPAT_BASE_URL = "https://openrouter.ai/api/v1";
+const ANALYZE_TIMEOUT_MS = 18000;
+const CHAT_FIRST_TOKEN_TIMEOUT_MS = 12000;
+const SAFE_MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,119}$/;
+const SAFE_GEMINI_MODEL_RE = /^(?:models\/)?gemini-[a-zA-Z0-9._-]{1,79}$/i;
+
+type AiProviderMode = "auto" | "gemini" | "openai_compat";
 
 function getCleanEnv(name: string): string {
   const raw = process.env[name];
@@ -70,18 +83,702 @@ function getGeminiApiKey(): string {
   return getCleanEnv("GEMINI_API_KEY");
 }
 
+function getAiProviderMode(): AiProviderMode {
+  const mode = getCleanEnv("AI_PROVIDER").toLowerCase();
+  if (mode === "gemini") return "gemini";
+  if (mode === "openai_compat" || mode === "openai-compat" || mode === "external") {
+    return "openai_compat";
+  }
+  return "auto";
+}
+
 function getGeminiModelConfig(): { primaryModel: string; fallbackModel: string } {
   const envPrimary = getCleanEnv("GEMINI_MODEL");
   const envFallback = getCleanEnv("GEMINI_FALLBACK_MODEL");
   const primaryModel =
-    envPrimary && SAFE_MODEL_RE.test(envPrimary)
-      ? envPrimary
+    envPrimary && SAFE_GEMINI_MODEL_RE.test(envPrimary)
+      ? envPrimary.replace(/^models\//i, "")
       : DEFAULT_GEMINI_MODEL;
   const fallbackModel =
-    envFallback && SAFE_MODEL_RE.test(envFallback)
-      ? envFallback
-      : DEFAULT_FALLBACK_MODEL;
+    envFallback && SAFE_GEMINI_MODEL_RE.test(envFallback)
+      ? envFallback.replace(/^models\//i, "")
+      : primaryModel !== "gemini-3.5-flash-lite"
+        ? "gemini-3.5-flash-lite"
+        : DEFAULT_FALLBACK_MODEL;
   return { primaryModel, fallbackModel };
+}
+
+function createTimeoutError(label: string): Error {
+  return Object.assign(new Error(`GEMINI_TIMEOUT:${label}`), {
+    statusCode: 504,
+  });
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(createTimeoutError(label)), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer !== null) clearTimeout(timer);
+  });
+}
+
+type GeminiStreamEvent = {
+  event_type?: string;
+  delta?: { type?: string; text?: string };
+};
+
+async function pullFirstGeminiDelta(
+  stream: AsyncIterable<GeminiStreamEvent>,
+  timeoutMs: number
+): Promise<{
+  iterator: AsyncIterator<GeminiStreamEvent>;
+  firstText: string | null;
+}> {
+  const iterator = stream[Symbol.asyncIterator]();
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      void iterator.return?.().catch(() => undefined);
+      throw createTimeoutError("first_token");
+    }
+    let step: IteratorResult<GeminiStreamEvent>;
+    try {
+      step = await withTimeout(iterator.next(), remaining, "first_token");
+    } catch (err) {
+      void iterator.return?.().catch(() => undefined);
+      throw err;
+    }
+    if (step.done) {
+      return { iterator, firstText: null };
+    }
+    const ev = step.value;
+    if (
+      ev?.event_type === "step.delta" &&
+      ev.delta?.type === "text" &&
+      ev.delta.text
+    ) {
+      return { iterator, firstText: ev.delta.text };
+    }
+  }
+}
+
+function shouldPreferExternal(): boolean {
+  const flag = getCleanEnv("AI_PREFER_EXTERNAL").toLowerCase();
+  return flag === "true" || flag === "1" || flag === "yes";
+}
+
+interface OpenAiCompatConfig {
+  baseUrl: string;
+  endpoint: string;
+  hostname: string;
+  apiKey: string;
+  chatModel: string;
+  visionModel: string;
+  fallbackModel: string;
+}
+
+function getOpenAiCompatConfig(): OpenAiCompatConfig | null {
+  const apiKey = getCleanEnv("OPENAI_COMPAT_API_KEY");
+  const rawBase = getCleanEnv("OPENAI_COMPAT_BASE_URL") || DEFAULT_OPENAI_COMPAT_BASE_URL;
+  const baseUrl = validateExternalBaseUrl(rawBase);
+  if (!baseUrl) {
+    console.warn("[ai-config] Ignored invalid OPENAI_COMPAT_BASE_URL (must be public https URL).");
+    return null;
+  }
+  const hostname = new URL(baseUrl).hostname.toLowerCase();
+  const isOpenRouter =
+    hostname === "openrouter.ai" || hostname.endsWith(".openrouter.ai");
+  const rawChatModel =
+    getCleanEnv("OPENAI_COMPAT_MODEL") || (isOpenRouter ? "openrouter/free" : "");
+  if (!apiKey || !rawChatModel || !SAFE_MODEL_RE.test(rawChatModel)) {
+    return null;
+  }
+  const rawVision = getCleanEnv("OPENAI_COMPAT_VISION_MODEL");
+  const visionModel =
+    rawVision && SAFE_MODEL_RE.test(rawVision) ? rawVision : rawChatModel;
+  const rawFallback = getCleanEnv("OPENAI_COMPAT_FALLBACK_MODEL");
+  const fallbackModel =
+    rawFallback && SAFE_MODEL_RE.test(rawFallback)
+      ? rawFallback
+      : isOpenRouter
+        ? "openrouter/free"
+        : rawChatModel;
+  const endpoint = baseUrl.endsWith("/chat/completions")
+    ? baseUrl
+    : `${baseUrl}/chat/completions`;
+  return {
+    baseUrl,
+    endpoint,
+    hostname,
+    apiKey,
+    chatModel: rawChatModel,
+    visionModel,
+    fallbackModel,
+  };
+}
+
+function buildOpenAiCompatHeaders(cfg: OpenAiCompatConfig): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${cfg.apiKey}`,
+  };
+  if (cfg.hostname === "openrouter.ai" || cfg.hostname.endsWith(".openrouter.ai")) {
+    headers["X-Title"] = "Nhan Xanh";
+  }
+  return headers;
+}
+
+function createProviderHttpError(status: number, bodyText: string, provider: string): Error {
+  let message = `${provider} API HTTP ${status}`;
+  try {
+    const parsed = JSON.parse(bodyText) as {
+      error?: { message?: string; code?: string | number; type?: string };
+      message?: string;
+    };
+    const detail = parsed?.error?.message || parsed?.message;
+    if (detail) message = `${provider}: ${detail}`;
+  } catch {
+    if (bodyText.trim()) message = `${provider}: ${bodyText.trim().slice(0, 300)}`;
+  }
+  return Object.assign(new Error(message), { statusCode: status, body: bodyText });
+}
+
+function stripJsonCodeFence(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  return fenced && fenced[1] ? fenced[1].trim() : trimmed;
+}
+
+function shouldTryExternalFallbackModel(err: unknown, currentModel: string, fallbackModel: string): boolean {
+  if (!fallbackModel || fallbackModel === currentModel) return false;
+  if (isAuthError(err)) return false;
+  const { status } = extractUpstreamErrorText(err);
+  return status === 400 || status === 404 || status === 408 || status === 429 || status === 502 || status === 503 || status === 504;
+}
+
+function resolveProviderOrder(providerMode: AiProviderMode, geminiReady: boolean, externalReady: boolean): {
+  tryGeminiFirst: boolean;
+  tryExternalFirst: boolean;
+  canFallbackToExternal: boolean;
+  canFallbackToGemini: boolean;
+} {
+  if (providerMode === "openai_compat") {
+    return {
+      tryGeminiFirst: false,
+      tryExternalFirst: externalReady,
+      canFallbackToExternal: false,
+      canFallbackToGemini: false,
+    };
+  }
+  if (providerMode === "gemini") {
+    return {
+      tryGeminiFirst: geminiReady,
+      tryExternalFirst: false,
+      canFallbackToExternal: false,
+      canFallbackToGemini: false,
+    };
+  }
+  const preferExt = shouldPreferExternal() && externalReady;
+  if (preferExt) {
+    return {
+      tryGeminiFirst: false,
+      tryExternalFirst: true,
+      canFallbackToExternal: false,
+      canFallbackToGemini: geminiReady,
+    };
+  }
+  return {
+    tryGeminiFirst: geminiReady,
+    tryExternalFirst: !geminiReady && externalReady,
+    canFallbackToExternal: geminiReady && externalReady,
+    canFallbackToGemini: false,
+  };
+}
+
+async function runOpenAiCompatAnalyze(params: {
+  cfg: OpenAiCompatConfig;
+  systemInstruction: string;
+  promptText: string;
+  mimeType: string;
+  base64Payload: string;
+  lang: "vi" | "en";
+}): Promise<{ text: string; model: string }> {
+  const { cfg, systemInstruction, promptText, mimeType, base64Payload, lang } = params;
+  const jsonContract =
+    lang === "en"
+      ? '\n\nReturn ONLY one valid JSON object (no markdown fences, no extra prose) with keys: label ("choi_rong" | "healthy" | "khong_phai_la_nhan"), confidence (0..1), probabilities ({ choi_rong, healthy, khong_phai_la_nhan }), observations (array of 2-4 concise strings), contextUsed (boolean), contextSummary (string), detailedExplanation (string), stemVisual ({ detectedPart: "LA"|"CH"|"HO"|"TO"|"UNKNOWN", leafAge: "la_non"|"la_banh_te"|"khong_ap_dung"|"khong_ro", note: string }).'
+      : '\n\nChỉ trả về đúng MỘT đối tượng JSON hợp lệ (không bọc ```json, không thêm lời dẫn ngoài JSON) với các khóa: label ("choi_rong" | "healthy" | "khong_phai_la_nhan"), confidence (0..1), probabilities ({ choi_rong, healthy, khong_phai_la_nhan }), observations (mảng 2-4 chuỗi ngắn), contextUsed (boolean), contextSummary (chuỗi), detailedExplanation (chuỗi 3 đoạn ngắn), stemVisual ({ detectedPart: "LA"|"CH"|"HO"|"TO"|"UNKNOWN", leafAge: "la_non"|"la_banh_te"|"khong_ap_dung"|"khong_ro", note: string }).';
+
+  const invoke = async (model: string): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 35000);
+    try {
+      const response = await fetch(cfg.endpoint, {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: buildOpenAiCompatHeaders(cfg),
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: systemInstruction + jsonContract },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: promptText },
+                {
+                  type: "image_url",
+                  image_url: { url: `data:${mimeType};base64,${base64Payload}` },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+
+      const rawBody = await response.text();
+      if (!response.ok) {
+        if (
+          (response.status === 400 || response.status === 404 || response.status === 422) &&
+          /image|vision|multimodal|content.*array|unsupported.*media/i.test(rawBody)
+        ) {
+          throw Object.assign(new Error("VISION_UNSUPPORTED"), {
+            statusCode: 400,
+            body: rawBody,
+          });
+        }
+        throw createProviderHttpError(response.status, rawBody, "External AI");
+      }
+
+      const parsed = JSON.parse(rawBody) as {
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      const content = parsed.choices?.[0]?.message?.content;
+      if (typeof content === "string") return stripJsonCodeFence(content);
+      if (Array.isArray(content)) {
+        const joined = content
+          .map((part) => (typeof part?.text === "string" ? part.text : ""))
+          .join("")
+          .trim();
+        return stripJsonCodeFence(joined);
+      }
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    return { text: await invoke(cfg.visionModel), model: cfg.visionModel };
+  } catch (err) {
+    if (shouldTryExternalFallbackModel(err, cfg.visionModel, cfg.fallbackModel)) {
+      console.warn(
+        `[/api/analyze] Retrying external vision with fallbackModel=${cfg.fallbackModel}`
+      );
+      return { text: await invoke(cfg.fallbackModel), model: cfg.fallbackModel };
+    }
+    throw err;
+  }
+}
+
+async function runOpenAiCompatTextCompletion(params: {
+  cfg: OpenAiCompatConfig;
+  systemInstruction: string;
+  userText: string;
+  model?: string;
+  timeoutMs?: number;
+}): Promise<{ text: string; model: string }> {
+  const { cfg, systemInstruction, userText, timeoutMs = 15000 } = params;
+  const primaryModel = params.model || cfg.chatModel;
+
+  const invoke = async (model: string): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(cfg.endpoint, {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: buildOpenAiCompatHeaders(cfg),
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          messages: [
+            { role: "system", content: systemInstruction },
+            { role: "user", content: userText },
+          ],
+        }),
+      });
+      const rawBody = await response.text();
+      if (!response.ok) {
+        throw createProviderHttpError(response.status, rawBody, "External AI");
+      }
+      const parsed = JSON.parse(rawBody) as {
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      const content = parsed.choices?.[0]?.message?.content;
+      if (typeof content === "string") return content.trim();
+      if (Array.isArray(content)) {
+        return content
+          .map((part) => (typeof part?.text === "string" ? part.text : ""))
+          .join("")
+          .trim();
+      }
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    return { text: await invoke(primaryModel), model: primaryModel };
+  } catch (err) {
+    if (shouldTryExternalFallbackModel(err, primaryModel, cfg.fallbackModel)) {
+      console.warn(
+        `[ai-advisor] Retrying external advisor with fallbackModel=${cfg.fallbackModel}`
+      );
+      return { text: await invoke(cfg.fallbackModel), model: cfg.fallbackModel };
+    }
+    throw err;
+  }
+}
+
+function buildShortAdviceFallback(params: {
+  lang: "vi" | "en";
+  label: ActiveClassKey;
+  confidence: number;
+  status: ScreeningStatus;
+  source: "mobilenet_tfjs" | "cloud_ai";
+}): string {
+  const pct = Math.round(params.confidence * 100);
+  const engineVi =
+    params.source === "mobilenet_tfjs" ? "mô hình MobileNetV2 trên máy" : "AI ngoài";
+  const engineEn =
+    params.source === "mobilenet_tfjs" ? "local MobileNetV2" : "external AI";
+
+  if (params.lang === "en") {
+    if (params.status === "not_leaf") {
+      return `The ${engineEn} screening could not confirm a clear longan leaf (${pct}%). Please retake a closer photo of a single leaf in good natural light, avoiding glare or busy backgrounds. This is only a preliminary screening, not an official diagnosis.`;
+    }
+    if (params.status === "uncertain") {
+      return `The ${engineEn} confidence is about ${pct}%, which is below the screening threshold. Please answer the 4 quick symptom questions or take a sharper photo of young shoots and leaf undersides. If you notice bunched or curled shoots, consult a local agricultural extension officer before taking action.`;
+    }
+    if (params.label === "choi_rong") {
+      return `The ${engineEn} screening flagged signs similar to witches' broom (${pct}%). Please mark this tree, avoid cutting or moving shoots indiscriminately, and ask a local agricultural extension officer to inspect it. No chemical dosages are suggested here because this is an initial screening only.`;
+    }
+    return `The ${engineEn} screening sees this leaf as likely healthy (${pct}%). Keep observing newly emerging shoots and check leaf undersides regularly during wet or warm flush periods. If unusual bunching or yellowing appears later, consult local extension staff.`;
+  }
+
+  if (params.status === "not_leaf") {
+    return `Kết quả từ ${engineVi} cho thấy ảnh chưa rõ lá nhãn (${pct}%). Bạn hãy chụp lại gần hơn một lá hoặc chùm đọt nhãn dưới ánh sáng tự nhiên, tránh bóng gắt hoặc nền rối nhé. Đây chỉ là sàng lọc ban đầu, chưa phải chẩn đoán chính thức.`;
+  }
+  if (params.status === "uncertain") {
+    return `Độ tin cậy từ ${engineVi} hiện khoảng ${pct}%, chưa vượt ngưỡng sàng lọc chắc chắn. Bạn nên trả lời 4 câu hỏi nhanh bên dưới hoặc chụp thêm ảnh mặt dưới lá và đọt non gần hơn. Nếu thấy đọt mọc túm hoặc lá xoăn lạ, bạn nhớ liên hệ cán bộ khuyến nông địa phương kiểm tra trước khi xử lý.`;
+  }
+  if (params.label === "choi_rong") {
+    return `Kết quả sàng lọc từ ${engineVi} ghi nhận dấu hiệu giống bệnh chổi rồng (${pct}%). Bạn nên đánh dấu cây, hạn chế cắt tỉa hay di chuyển cành khi chưa kiểm tra kỹ và nhờ cán bộ khuyến nông địa phương xem trực tiếp. Ứng dụng không kê liều thuốc hóa học vì đây chỉ là bước sàng lọc ban đầu.`;
+  }
+  return `Kết quả sàng lọc từ ${engineVi} nghiêng về lá nhãn khỏe (${pct}%). Bạn vẫn nên theo dõi các đợt đọt non mới và kiểm tra mặt dưới lá định kỳ khi thời tiết thay đổi. Nếu sau này thấy chồi xoăn hoặc mọc túm bất thường, bạn liên hệ cán bộ khuyến nông địa phương nhé.`;
+}
+
+async function generateAdvisorExplanation(params: {
+  lang: "vi" | "en";
+  label: ActiveClassKey;
+  confidence: number;
+  probs: Record<ActiveClassKey, number>;
+  status: ScreeningStatus;
+  threshold: number;
+  source: "mobilenet_tfjs" | "cloud_ai";
+  observations: string[];
+  chatContext: Array<{ role: "user" | "assistant"; text: string }>;
+}): Promise<{
+  explanation: string;
+  advisorProvider: "openai_compat" | "gemini" | "local_fallback";
+  advisorModel: string;
+  usedFallback: boolean;
+}> {
+  const { lang, label, confidence, probs, status, threshold, source, observations, chatContext } =
+    params;
+  const providerMode = getAiProviderMode();
+  const externalCfg = getOpenAiCompatConfig();
+  const geminiReady = Boolean(getGeminiApiKey());
+  const order = resolveProviderOrder(providerMode, geminiReady, Boolean(externalCfg));
+
+  const sysPrompt =
+    lang === "en"
+      ? "You are Nhãn Xanh Advisor (AI 2). You receive ONLY structured screening JSON from AI 1 (never an image). Write exactly 2 to 3 short, warm plain-English sentences using 'I' and 'you'. Explain what the score means, note the next safest check, remind that this is an initial screening only, never prescribe chemical doses, and recommend consulting a local agricultural extension officer when witches' broom or unusual signs appear. No markdown headings or bullet lists."
+      : "Bạn là Nhãn Xanh Tư vấn (AI 2). Bạn CHỈ nhận JSON kết quả sàng lọc từ AI 1 (không nhận file ảnh). Hãy viết đúng 2 đến 3 câu ngắn, ấm áp, tự nhiên theo giọng 'tôi – bạn': giải thích ý nghĩa điểm số, gợi ý bước kiểm tra an toàn tiếp theo, nhắc rõ đây chỉ là sàng lọc ban đầu. Tuyệt đối không kê liều thuốc hóa học; nếu nghi chổi rồng hoặc có dấu hiệu lạ hãy khuyên bạn liên hệ cán bộ khuyến nông địa phương. Không dùng tiêu đề markdown hay danh sách gạch đầu dòng. Luôn viết đúng 'khuyến nông', 'khuyến nghị'.";
+
+  const summaryPayload = JSON.stringify({
+    source,
+    label,
+    confidence: Number(confidence.toFixed(3)),
+    probabilities: {
+      choi_rong: Number(probs.choi_rong.toFixed(3)),
+      healthy: Number(probs.healthy.toFixed(3)),
+      khong_phai_la_nhan: Number(probs.khong_phai_la_nhan.toFixed(3)),
+    },
+    status,
+    threshold,
+    observations,
+    recentChat: chatContext.slice(-4),
+  });
+  const userText =
+    lang === "en"
+      ? `Explain this screening JSON concisely for the user:\n${summaryPayload}`
+      : `Hãy giải thích ngắn gọn kết quả sàng lọc JSON sau cho bạn:\n${summaryPayload}`;
+
+  const tryExternal = async () => {
+    if (!externalCfg) throw new Error("NO_EXTERNAL");
+    const result = await runOpenAiCompatTextCompletion({
+      cfg: externalCfg,
+      systemInstruction: sysPrompt,
+      userText,
+      model: externalCfg.chatModel,
+      timeoutMs: 12000,
+    });
+    if (!result.text) throw new Error("EMPTY_ADVISOR");
+    return {
+      explanation: result.text.slice(0, 700),
+      advisorProvider: "openai_compat" as const,
+      advisorModel: result.model,
+      usedFallback: false,
+    };
+  };
+
+  const tryGemini = async () => {
+    const ai = getAiClient();
+    const { primaryModel } = getGeminiModelConfig();
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model: primaryModel,
+        system_instruction: sysPrompt,
+        input: [{ type: "user_input", content: [{ type: "text", text: userText }] }],
+        generation_config: { thinking_level: "minimal" },
+        store: false,
+      }),
+      12000,
+      "advisor_explain"
+    );
+    const text = interaction.output_text?.trim();
+    if (!text) throw new Error("EMPTY_ADVISOR");
+    return {
+      explanation: text.slice(0, 700),
+      advisorProvider: "gemini" as const,
+      advisorModel: primaryModel,
+      usedFallback: false,
+    };
+  };
+
+  try {
+    if (order.tryExternalFirst) {
+      try {
+        return await tryExternal();
+      } catch (extErr) {
+        if (order.canFallbackToGemini) {
+          console.warn("[/api/explain] External advisor failed; falling back to Gemini.");
+          return await tryGemini();
+        }
+        throw extErr;
+      }
+    }
+    if (order.tryGeminiFirst) {
+      try {
+        return await tryGemini();
+      } catch (gemErr) {
+        if (order.canFallbackToExternal) {
+          console.warn("[/api/explain] Gemini advisor failed; falling back to external.");
+          return await tryExternal();
+        }
+        throw gemErr;
+      }
+    }
+  } catch (err) {
+    const info = extractUpstreamErrorText(err);
+    console.warn("[/api/explain] Falling back to local short advice:", info.status);
+  }
+
+  return {
+    explanation: buildShortAdviceFallback({ lang, label, confidence, status, source }),
+    advisorProvider: "local_fallback",
+    advisorModel: "local-rule",
+    usedFallback: true,
+  };
+}
+
+async function openOpenAiCompatChatStream(params: {
+  cfg: OpenAiCompatConfig;
+  systemInstruction: string;
+  history: Array<{ role: "user" | "assistant"; text: string }>;
+  model?: string;
+}): Promise<ReadableStream<Uint8Array>> {
+  const { cfg, systemInstruction, history } = params;
+  const primaryModel = params.model || cfg.chatModel;
+
+  const invoke = async (model: string): Promise<ReadableStream<Uint8Array>> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(cfg.endpoint, {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: buildOpenAiCompatHeaders(cfg),
+        body: JSON.stringify({
+          model,
+          stream: true,
+          messages: [
+            { role: "system", content: systemInstruction },
+            ...history.map((m) => ({ role: m.role, content: m.text })),
+          ],
+        }),
+      });
+      clearTimeout(timer);
+      if (!response.ok || !response.body) {
+        const bodyText = await response.text().catch(() => "");
+        throw createProviderHttpError(response.status || 502, bodyText, "External AI");
+      }
+      return response.body;
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
+    }
+  };
+
+  try {
+    return await invoke(primaryModel);
+  } catch (err) {
+    if (shouldTryExternalFallbackModel(err, primaryModel, cfg.fallbackModel)) {
+      console.warn(
+        `[/api/chat] Retrying external chat with fallbackModel=${cfg.fallbackModel}`
+      );
+      return await invoke(cfg.fallbackModel);
+    }
+    throw err;
+  }
+}
+
+function createCommandAwareEmitter(
+  res: express.Response,
+  isClosed: () => boolean
+): {
+  push: (chunk: string) => void;
+  flush: () => WebCommand | null;
+  didWriteText: () => boolean;
+} {
+  let pending = "";
+  let wroteText = false;
+  let capturedCommand: WebCommand | null = null;
+  const fullMarkerRe = /\[\[CMD:(\{[\s\S]*?\})\]\]/;
+
+  const emitText = (txt: string) => {
+    if (!txt || isClosed() || res.writableEnded) return;
+    wroteText = true;
+    res.write(`data: ${JSON.stringify({ delta: txt })}\n\n`);
+  };
+
+  const push = (chunk: string) => {
+    if (!chunk) return;
+    pending += chunk;
+    while (true) {
+      const match = fullMarkerRe.exec(pending);
+      if (!match) break;
+      const before = pending.slice(0, match.index);
+      if (before) emitText(before);
+      const { command } = extractCommandMarker(match[0]);
+      if (command && !capturedCommand) capturedCommand = command;
+      pending = pending.slice(match.index + match[0].length);
+    }
+
+    const openIdx = pending.indexOf("[[");
+    if (openIdx >= 0) {
+      if (openIdx > 0) {
+        emitText(pending.slice(0, openIdx));
+        pending = pending.slice(openIdx);
+      }
+      if (pending.length > 260) {
+        emitText(pending);
+        pending = "";
+      }
+      return;
+    }
+
+    if (pending.endsWith("[")) {
+      const safe = pending.slice(0, -1);
+      if (safe) emitText(safe);
+      pending = "[";
+      return;
+    }
+
+    if (pending) {
+      emitText(pending);
+      pending = "";
+    }
+  };
+
+  const flush = (): WebCommand | null => {
+    if (pending) {
+      const { cleanText, command } = extractCommandMarker(pending);
+      if (command && !capturedCommand) capturedCommand = command;
+      if (cleanText) emitText(cleanText);
+      pending = "";
+    }
+    return capturedCommand;
+  };
+
+  return {
+    push,
+    flush,
+    didWriteText: () => wroteText,
+  };
+}
+
+async function pipeOpenAiCompatSseToResponse(
+  upstreamBody: ReadableStream<Uint8Array>,
+  emitter: ReturnType<typeof createCommandAwareEmitter>,
+  res: express.Response,
+  isClosed: () => boolean
+): Promise<boolean> {
+  const reader = upstreamBody.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  try {
+    while (true) {
+      if (isClosed() || res.writableEnded) break;
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || "";
+      for (const block of blocks) {
+        const lines = block.split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || line.startsWith(":") || !line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(payload) as {
+              choices?: Array<{ delta?: { content?: string } }>;
+            };
+            const text = parsed.choices?.[0]?.delta?.content;
+            if (typeof text === "string" && text.length > 0) {
+              emitter.push(text);
+            }
+          } catch {
+            // Skip malformed SSE chunks.
+          }
+        }
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  return emitter.didWriteText();
 }
 
 function getPlainBody(body: unknown): Record<string, unknown> {
@@ -171,10 +868,22 @@ function shouldRetryWithFallback(
     return { retry: false, model: primaryModel, omitThinking: false };
   }
   const { status, rawText } = extractUpstreamErrorText(err);
+  const { fallbackModel } = getGeminiModelConfig();
+  const isTimeout = status === 504 || /GEMINI_TIMEOUT/i.test(rawText);
+  if (isTimeout) {
+    // Only fail over on timeout when the fallback is different (especially to fast flash-lite).
+    if (
+      fallbackModel &&
+      fallbackModel !== primaryModel &&
+      fallbackModel.toLowerCase().includes("flash-lite")
+    ) {
+      return { retry: true, model: fallbackModel, omitThinking: true };
+    }
+    return { retry: false, model: primaryModel, omitThinking: false };
+  }
   if (status !== 400 && status !== 404) {
     return { retry: false, model: primaryModel, omitThinking: false };
   }
-  const { fallbackModel } = getGeminiModelConfig();
   const mentionsThinking = /thinking|generation_config/i.test(rawText);
   if (fallbackModel && fallbackModel !== primaryModel) {
     return { retry: true, model: fallbackModel, omitThinking: true };
@@ -192,13 +901,22 @@ function formatApiError(
   const { status, rawText } = extractUpstreamErrorText(err);
   const isEn = lang === "en";
 
+  if (/VISION_UNSUPPORTED/i.test(rawText)) {
+    return {
+      status: 400,
+      code: "vision_unsupported",
+      message: isEn
+        ? "The configured external AI model only supports text, not leaf photos. Set OPENAI_COMPAT_VISION_MODEL to a vision-capable model or add a valid GEMINI_API_KEY."
+        : "Mô hình AI ngoài đang cấu hình chỉ hỗ trợ chữ, chưa đọc được ảnh lá nhãn. Bạn đặt biến OPENAI_COMPAT_VISION_MODEL sang mô hình có hỗ trợ ảnh hoặc thêm khóa GEMINI_API_KEY hợp lệ nhé.",
+    };
+  }
   if (/MISSING_GEMINI_API_KEY|GEMINI_API_KEY/i.test(rawText)) {
     return {
       status: 500,
       code: "missing_key",
       message: isEn
-        ? "Server AI key (GEMINI_API_KEY) is not configured yet. Please set it in Render Environment or Secrets."
-        : "Máy chủ chưa cấu hình GEMINI_API_KEY. Bạn kiểm tra mục Environment trên Render (hoặc Secrets) nhé.",
+        ? "Server AI key is not configured yet. Set GEMINI_API_KEY or OPENAI_COMPAT_API_KEY + OPENAI_COMPAT_MODEL in Render Environment."
+        : "Máy chủ chưa cấu hình khóa AI. Bạn đặt GEMINI_API_KEY hoặc bộ OPENAI_COMPAT_API_KEY + OPENAI_COMPAT_MODEL trong mục Environment trên Render nhé.",
     };
   }
   if (isAuthError(err)) {
@@ -206,8 +924,8 @@ function formatApiError(
       status: status === 403 ? 403 : 400,
       code: "invalid_key",
       message: isEn
-        ? "The server AI key is invalid, expired, or lacks permission. Please double-check GEMINI_API_KEY (without extra spaces or quotes)."
-        : "Khóa AI trên máy chủ chưa hợp lệ, đã hết hạn hoặc thiếu quyền. Bạn kiểm tra lại GEMINI_API_KEY (không thừa khoảng trắng hay dấu ngoặc kép) nhé.",
+        ? "The server AI key is invalid, expired, or lacks permission. Check GEMINI_API_KEY (or OPENAI_COMPAT_API_KEY) without extra spaces or quotes."
+        : "Khóa AI trên máy chủ chưa hợp lệ, đã hết hạn hoặc thiếu quyền. Bạn kiểm tra lại GEMINI_API_KEY (hoặc OPENAI_COMPAT_API_KEY, không thừa dấu cách/ngoặc kép) nhé.",
     };
   }
   if (/RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawText) || status === 429) {
@@ -217,6 +935,15 @@ function formatApiError(
       message: isEn
         ? "Free AI usage limit temporarily reached. Please try again in a few minutes."
         : "Hệ thống AI tạm thời vượt hạn mức yêu cầu. Bạn thử lại sau ít phút nhé.",
+    };
+  }
+  if (/GEMINI_TIMEOUT/i.test(rawText) || status === 504) {
+    return {
+      status: 504,
+      code: "timeout",
+      message: isEn
+        ? "The AI service took too long to respond right now. Please try again shortly."
+        : "Dịch vụ AI đang phản hồi quá lâu lúc này. Bạn thử lại sau ít giây nhé.",
     };
   }
   if (
@@ -405,6 +1132,7 @@ const smallJsonParser = express.json({ limit: "32kb" });
 const chatJsonParser = express.json({ limit: "512kb" });
 const analyzeJsonParser = express.json({ limit: "14mb" });
 app.use("/api/dev", smallJsonParser);
+app.use("/api/explain", smallJsonParser);
 app.use("/api/chat", chatJsonParser);
 app.use("/api/analyze", analyzeJsonParser);
 
@@ -434,7 +1162,18 @@ app.use(
 );
 
 app.get("/api/health", (_req, res) => {
+  const mode = getAiProviderMode();
   const { primaryModel } = getGeminiModelConfig();
+  const geminiReady = Boolean(getGeminiApiKey());
+  const externalCfg = getOpenAiCompatConfig();
+  const externalReady = Boolean(externalCfg);
+  const order = resolveProviderOrder(mode, geminiReady, externalReady);
+  const aiConfigured = order.tryExternalFirst || order.tryGeminiFirst;
+  const activeProvider = order.tryExternalFirst
+    ? "openai_compat"
+    : order.tryGeminiFirst
+      ? "gemini"
+      : "none";
   res.json({
     status: "ok",
     service: "nhan-xanh",
@@ -442,8 +1181,27 @@ app.get("/api/health", (_req, res) => {
     stage: "Thử nghiệm",
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
-    aiConfigured: Boolean(getGeminiApiKey()),
-    aiModel: primaryModel,
+    aiConfigured,
+    aiProvider: activeProvider,
+    aiProviderMode: mode,
+    preferExternal: shouldPreferExternal(),
+    aiModel:
+      activeProvider === "openai_compat" && externalCfg
+        ? externalCfg.chatModel
+        : primaryModel,
+    aiVisionModel:
+      activeProvider === "openai_compat" && externalCfg
+        ? externalCfg.visionModel
+        : primaryModel,
+    aiAdvisorModel:
+      activeProvider === "openai_compat" && externalCfg
+        ? externalCfg.chatModel
+        : primaryModel,
+    aiFallbackModel:
+      activeProvider === "openai_compat" && externalCfg
+        ? externalCfg.fallbackModel
+        : getGeminiModelConfig().fallbackModel,
+    externalFallbackConfigured: externalReady,
   });
 });
 
@@ -794,46 +1552,131 @@ Required rules:
           ? `Thông tin từ cuộc trò chuyện gần đây (kết hợp cùng ảnh nếu liên quan triệu chứng cây nhãn):\n${formattedChatContext}\n\nHãy phân tích ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.`
           : "Chưa có lịch sử trò chuyện trước đó. Hãy phân tích ảnh thuần từ hình ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.";
 
-    const ai = getAiClient();
-    const { primaryModel } = getGeminiModelConfig();
-    const runAnalyze = (model: string, omitThinking: boolean) =>
-      ai.interactions.create({
-        model,
-        system_instruction:
-          lang === "en" ? englishSystemInstruction : viSystemInstruction,
-        input: [
-          {
-            type: "image",
-            mime_type: mimeType,
-            data: base64Payload,
-          },
-          {
+    const providerMode = getAiProviderMode();
+    const externalCfg = getOpenAiCompatConfig();
+    const geminiConfigured = Boolean(getGeminiApiKey());
+    const providerOrder = resolveProviderOrder(
+      providerMode,
+      geminiConfigured,
+      Boolean(externalCfg)
+    );
+    const systemPromptForAnalyze =
+      lang === "en" ? englishSystemInstruction : viSystemInstruction;
+
+    let rawText: string | undefined;
+    let analysisProvider: "openai_compat" | "gemini" = "gemini";
+    let visionModelUsed = "";
+
+    const runGeminiAnalyzeCall = async () => {
+      const ai = getAiClient();
+      const { primaryModel } = getGeminiModelConfig();
+      const runAnalyze = (model: string, omitThinking: boolean) =>
+        ai.interactions.create({
+          model,
+          system_instruction: systemPromptForAnalyze,
+          input: [
+            {
+              type: "image",
+              mime_type: mimeType,
+              data: base64Payload,
+            },
+            {
+              type: "text",
+              text: promptText,
+            },
+          ],
+          ...(omitThinking ? {} : { generation_config: { thinking_level: "low" } }),
+          response_format: {
             type: "text",
-            text: promptText,
+            mime_type: "application/json",
+            schema: ANALYZE_SCHEMA,
           },
-        ],
-        ...(omitThinking ? {} : { generation_config: { thinking_level: "low" } }),
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: ANALYZE_SCHEMA,
-        },
-        store: false,
+          store: false,
+        });
+
+      let interaction;
+      let usedModel = primaryModel;
+      try {
+        interaction = await withTimeout(
+          runAnalyze(primaryModel, false),
+          ANALYZE_TIMEOUT_MS,
+          "analyze_primary"
+        );
+      } catch (primaryErr) {
+        const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
+        if (!retryPlan.retry) throw primaryErr;
+        console.warn(
+          `[/api/analyze] Retrying Gemini with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
+        );
+        usedModel = retryPlan.model;
+        interaction = await withTimeout(
+          runAnalyze(retryPlan.model, retryPlan.omitThinking),
+          ANALYZE_TIMEOUT_MS,
+          "analyze_fallback"
+        );
+      }
+      return { text: interaction.output_text?.trim(), model: usedModel };
+    };
+
+    if (providerOrder.tryExternalFirst && externalCfg) {
+      try {
+        const ext = await runOpenAiCompatAnalyze({
+          cfg: externalCfg,
+          systemInstruction: systemPromptForAnalyze,
+          promptText,
+          mimeType,
+          base64Payload,
+          lang,
+        });
+        rawText = ext.text.trim();
+        analysisProvider = "openai_compat";
+        visionModelUsed = ext.model;
+      } catch (extErr) {
+        if (providerOrder.canFallbackToGemini) {
+          const info = extractUpstreamErrorText(extErr);
+          console.warn(
+            `[/api/analyze] External AI failed (${info.status}); falling back to Gemini.`
+          );
+          const gem = await runGeminiAnalyzeCall();
+          rawText = gem.text;
+          analysisProvider = "gemini";
+          visionModelUsed = gem.model;
+        } else {
+          throw extErr;
+        }
+      }
+    } else if (providerOrder.tryGeminiFirst) {
+      try {
+        const gem = await runGeminiAnalyzeCall();
+        rawText = gem.text;
+        analysisProvider = "gemini";
+        visionModelUsed = gem.model;
+      } catch (geminiErr) {
+        if (providerOrder.canFallbackToExternal && externalCfg) {
+          const info = extractUpstreamErrorText(geminiErr);
+          console.warn(
+            `[/api/analyze] Gemini failed (${info.status}); falling back to external provider (${externalCfg.hostname}/${externalCfg.visionModel})`
+          );
+          const ext = await runOpenAiCompatAnalyze({
+            cfg: externalCfg,
+            systemInstruction: systemPromptForAnalyze,
+            promptText,
+            mimeType,
+            base64Payload,
+            lang,
+          });
+          rawText = ext.text.trim();
+          analysisProvider = "openai_compat";
+          visionModelUsed = ext.model;
+        } else {
+          throw geminiErr;
+        }
+      }
+    } else {
+      throw Object.assign(new Error("MISSING_GEMINI_API_KEY"), {
+        statusCode: 500,
       });
-
-    let interaction;
-    try {
-      interaction = await runAnalyze(primaryModel, false);
-    } catch (primaryErr) {
-      const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
-      if (!retryPlan.retry) throw primaryErr;
-      console.warn(
-        `[/api/analyze] Retrying with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
-      );
-      interaction = await runAnalyze(retryPlan.model, retryPlan.omitThinking);
     }
-
-    const rawText = interaction.output_text?.trim();
     if (!rawText) {
       res.status(502).json({
         error:
@@ -970,11 +1813,37 @@ Required rules:
       contextUsed && typeof parsed.contextSummary === "string"
         ? parsed.contextSummary.trim()
         : "";
-    const detailedExplanation =
+    let detailedExplanation =
       typeof parsed.detailedExplanation === "string" &&
       parsed.detailedExplanation.trim().length > 0
         ? parsed.detailedExplanation.trim()
         : "";
+    let advisorModelUsed = visionModelUsed;
+
+    // Two-AI handoff: when external AI 1 runs, optionally ask AI 2 (text-only JSON -> short explanation)
+    // to produce a warm concise note if AI 1 omitted it or returned a very short draft.
+    if (
+      analysisProvider === "openai_compat" &&
+      externalCfg &&
+      externalCfg.chatModel !== visionModelUsed &&
+      detailedExplanation.length < 40
+    ) {
+      const adv = await generateAdvisorExplanation({
+        lang,
+        label: primaryKey,
+        confidence: primary.probability,
+        probs,
+        status: viDecision.status,
+        threshold,
+        source: "cloud_ai",
+        observations,
+        chatContext: cleanChatContext,
+      });
+      if (adv.explanation) {
+        detailedExplanation = adv.explanation;
+        advisorModelUsed = adv.advisorModel;
+      }
+    }
 
     const rawPart = parsed.stemVisual?.detectedPart;
     const rawLeafAge = parsed.stemVisual?.leafAge;
@@ -1012,6 +1881,9 @@ Required rules:
       contextSummary,
       detailedExplanation,
       stemVisual,
+      analysisProvider,
+      visionModel: visionModelUsed,
+      advisorModel: advisorModelUsed,
     });
   } catch (err) {
     const { status, rawText } = extractUpstreamErrorText(err);
@@ -1022,6 +1894,23 @@ Required rules:
       errorCode: formatted.code,
     });
   }
+});
+
+// AI 2 endpoint: receives ONLY compact screening JSON (never raw image bytes).
+app.post("/api/explain", async (req, res) => {
+  const body = getPlainBody(req.body);
+  const lang: "vi" | "en" = body.language === "en" ? "en" : "vi";
+  if (!checkAiRateLimit(req, res, lang)) {
+    return;
+  }
+  const validated = validateExplainRequest(body);
+  if (!validated.ok) {
+    res.status(validated.error.status).json({ error: validated.error.message });
+    return;
+  }
+  const data = validated.value;
+  const result = await generateAdvisorExplanation(data);
+  res.json(result);
 });
 
 app.post("/api/chat", async (req, res) => {
@@ -1128,6 +2017,13 @@ app.post("/api/chat", async (req, res) => {
       systemInstruction += `\n\nLatest screening result (text only, no image): label=${lastResult.label || "unknown"}, name="${lastResult.name}", confidence=${Math.round(lastResult.confidence * 100)}%, status=${lastResult.status || "ok"}.${obsText}${followText}`;
     }
 
+    systemInstruction +=
+      chatLang === "en"
+        ? '\n\nOptional UI command tag (only when the user explicitly asks to open or switch a tool on this page): append at the very end ONE marker such as [[CMD:{"type":"open_camera"}]]. Allowed types ONLY: open_camera, open_file_picker, open_faq, open_guide, request_clear_chat, switch_language (with "language":"vi"|"en"), set_engine_mode (with "mode":"auto"|"local"|"cloud"). Never emit this marker for normal disease questions.'
+        : '\n\nThẻ lệnh giao diện tùy chọn (chỉ dùng khi bạn yêu cầu rõ ràng mở công cụ hoặc đổi chế độ trên web): gắn ở cuối câu đúng MỘT thẻ dạng [[CMD:{"type":"open_camera"}]]. Chỉ cho phép các type sau: open_camera, open_file_picker, open_faq, open_guide, request_clear_chat, switch_language (kèm "language":"vi"|"en"), set_engine_mode (kèm "mode":"auto"|"local"|"cloud"). Không gắn thẻ này khi trả lời câu hỏi bệnh cây thông thường.';
+
+    const pendingLocalCommand = detectLocalWebCommand(lastHistoryItem.text);
+
     const inputSteps = cleanHistory.map((m) =>
       m.role === "user"
         ? {
@@ -1140,28 +2036,95 @@ app.post("/api/chat", async (req, res) => {
           }
     );
 
-    const ai = getAiClient();
-    const { primaryModel } = getGeminiModelConfig();
-    const runChatStream = (model: string, omitThinking: boolean) =>
-      ai.interactions.create({
-        model,
-        system_instruction: systemInstruction,
-        input: inputSteps,
-        ...(omitThinking ? {} : { generation_config: { thinking_level: "minimal" } }),
-        stream: true,
-        store: false,
-      });
+    const providerMode = getAiProviderMode();
+    const externalCfg = getOpenAiCompatConfig();
+    const geminiConfigured = Boolean(getGeminiApiKey());
+    const providerOrder = resolveProviderOrder(
+      providerMode,
+      geminiConfigured,
+      Boolean(externalCfg)
+    );
 
-    let stream;
-    try {
-      stream = await runChatStream(primaryModel, false);
-    } catch (primaryErr) {
-      const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
-      if (!retryPlan.retry) throw primaryErr;
-      console.warn(
-        `[/api/chat] Retrying with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
-      );
-      stream = await runChatStream(retryPlan.model, retryPlan.omitThinking);
+    let geminiFirstResult: {
+      iterator: AsyncIterator<GeminiStreamEvent>;
+      firstText: string | null;
+    } | null = null;
+    let externalStream: ReadableStream<Uint8Array> | null = null;
+
+    const openGeminiChat = async () => {
+      const ai = getAiClient();
+      const { primaryModel } = getGeminiModelConfig();
+      const runChatAndFirstChunk = async (model: string, omitThinking: boolean) => {
+        const stream = await withTimeout(
+          ai.interactions.create({
+            model,
+            system_instruction: systemInstruction,
+            input: inputSteps,
+            ...(omitThinking ? {} : { generation_config: { thinking_level: "minimal" } }),
+            stream: true,
+            store: false,
+          }),
+          CHAT_FIRST_TOKEN_TIMEOUT_MS,
+          "chat_open"
+        );
+        return pullFirstGeminiDelta(
+          stream as unknown as AsyncIterable<GeminiStreamEvent>,
+          CHAT_FIRST_TOKEN_TIMEOUT_MS
+        );
+      };
+
+      try {
+        return await runChatAndFirstChunk(primaryModel, false);
+      } catch (primaryErr) {
+        const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
+        if (!retryPlan.retry) throw primaryErr;
+        console.warn(
+          `[/api/chat] Retrying Gemini with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
+        );
+        return await runChatAndFirstChunk(retryPlan.model, retryPlan.omitThinking);
+      }
+    };
+
+    if (providerOrder.tryExternalFirst && externalCfg) {
+      try {
+        externalStream = await openOpenAiCompatChatStream({
+          cfg: externalCfg,
+          systemInstruction,
+          history: cleanHistory,
+        });
+      } catch (extErr) {
+        if (providerOrder.canFallbackToGemini) {
+          const info = extractUpstreamErrorText(extErr);
+          console.warn(
+            `[/api/chat] External AI failed (${info.status}); falling back to Gemini.`
+          );
+          geminiFirstResult = await openGeminiChat();
+        } else {
+          throw extErr;
+        }
+      }
+    } else if (providerOrder.tryGeminiFirst) {
+      try {
+        geminiFirstResult = await openGeminiChat();
+      } catch (geminiErr) {
+        if (providerOrder.canFallbackToExternal && externalCfg) {
+          const info = extractUpstreamErrorText(geminiErr);
+          console.warn(
+            `[/api/chat] Gemini failed (${info.status}); falling back to external provider (${externalCfg.hostname}/${externalCfg.chatModel})`
+          );
+          externalStream = await openOpenAiCompatChatStream({
+            cfg: externalCfg,
+            systemInstruction,
+            history: cleanHistory,
+          });
+        } else {
+          throw geminiErr;
+        }
+      }
+    } else {
+      throw Object.assign(new Error("MISSING_GEMINI_API_KEY"), {
+        statusCode: 500,
+      });
     }
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -1179,21 +2142,43 @@ app.post("/api/chat", async (req, res) => {
       }
     });
 
-    let wroteText = false;
-    for await (const event of stream) {
-      if (closed || res.writableEnded) break;
-      if (
-        event.event_type === "step.delta" &&
-        event.delta.type === "text" &&
-        event.delta.text
-      ) {
-        wroteText = true;
-        res.write(`data: ${JSON.stringify({ delta: event.delta.text })}\n\n`);
+    const emitter = createCommandAwareEmitter(res, () => closed);
+    if (externalStream) {
+      await pipeOpenAiCompatSseToResponse(externalStream, emitter, res, () => closed);
+    } else if (geminiFirstResult) {
+      if (geminiFirstResult.firstText) {
+        emitter.push(geminiFirstResult.firstText);
+      }
+      const { iterator } = geminiFirstResult;
+      try {
+        while (!closed && !res.writableEnded) {
+          const step = await iterator.next();
+          if (step.done) break;
+          const ev = step.value;
+          if (
+            ev?.event_type === "step.delta" &&
+            ev.delta?.type === "text" &&
+            ev.delta.text
+          ) {
+            emitter.push(ev.delta.text);
+          }
+        }
+      } finally {
+        if (closed) {
+          void iterator.return?.().catch(() => undefined);
+        }
       }
     }
 
+    const aiCommand = emitter.flush();
+    const resolvedCommand = pendingLocalCommand ?? aiCommand;
+    const wroteText = emitter.didWriteText();
+
     if (!closed && !res.writableEnded) {
-      if (!wroteText) {
+      if (resolvedCommand) {
+        res.write(`data: ${JSON.stringify({ command: resolvedCommand })}\n\n`);
+      }
+      if (!wroteText && !resolvedCommand) {
         res.write(
           `data: ${JSON.stringify({
             error:

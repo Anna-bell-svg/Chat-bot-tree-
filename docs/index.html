@@ -920,7 +920,38 @@
                 <th data-i18n="thDesc">Nội dung chính</th>
               </tr>
             </thead>
-            <tbody id="versionBody"></tbody>
+            <tbody id="versionBody">
+              <tr>
+                <td><strong>v0.3.0</strong></td>
+                <td><span class="stage-label">Thử nghiệm · Hiện tại</span></td>
+                <td>2026-12-24</td>
+                <td>Đại tu giao diện một trang kiểu Zalo (3 cột thu gọn được), 10.000 câu hỏi gốc + ma trận 1.000.000 tổ hợp offline, tối ưu tốc độ máy chủ/tải trang, tự chọn ngôn ngữ theo thiết bị và cập nhật mục tiêu dự án.</td>
+              </tr>
+              <tr>
+                <td><strong>v0.2.2</strong></td>
+                <td><span class="stage-label">Thử nghiệm · Trước đại tu</span></td>
+                <td>2026-12-23</td>
+                <td>Ẩn danh hóa bảng STEM sang 6 giống nhãn (HC, DP, CV, MT, SN, T1) và bổ sung kho 10.000 câu hỏi gốc chia 10 chủ đề trước khi làm lại giao diện.</td>
+              </tr>
+              <tr>
+                <td><strong>v0.2.1</strong></td>
+                <td><span class="stage-label">Thử nghiệm</span></td>
+                <td>2026-12-21</td>
+                <td>Tách riêng Dev Mode xác thực phía máy chủ, đồng bộ chụp ảnh với trò chuyện và tối ưu cho màn hình nhỏ.</td>
+              </tr>
+              <tr>
+                <td><strong>v0.2.0</strong></td>
+                <td><span class="stage-label">Thử nghiệm</span></td>
+                <td>2026-12-21</td>
+                <td>Song ngữ VI | EN, khung chat gọn có micro/ảnh, kho 3.000 câu offline ban đầu và PWA.</td>
+              </tr>
+              <tr>
+                <td><strong>v0.1.0</strong></td>
+                <td><span class="stage-label">Thử nghiệm</span></td>
+                <td>Trước 0.2</td>
+                <td>Bản nền đầu tiên: sàng lọc ảnh 3 nhóm, 4 câu hỏi xác nhận triệu chứng và lưu mẫu ẩn danh Firestore chỉ-ghi.</td>
+              </tr>
+            </tbody>
           </table>
         </div>
       </section>
@@ -946,9 +977,9 @@
 
             <div class="ai-item">
               <h3>Claude</h3>
-              <div class="ai-role" data-i18n="ai2Role">Rà soát kiến trúc và tình huống biên</div>
+              <div class="ai-role" data-i18n="ai2Role">Rà soát kiến trúc, đề xuất mã sửa lỗi và biên tập</div>
               <p data-i18n="ai2Body">
-                Hỗ trợ kiểm tra cấu trúc dự án, rà soát nguyên tắc an toàn nông nghiệp, phản biện các câu hỏi khó và biên tập tài liệu mạch lạc hơn.
+                Hỗ trợ kiểm tra cấu trúc dự án, đề xuất bản sửa mã (như rà soát server.ts và công cụ chuẩn bị dữ liệu), phản biện tình huống biên, rà soát an toàn nông nghiệp và biên tập tài liệu.
               </p>
             </div>
 
@@ -1072,9 +1103,9 @@
             ai1Role: "Dựng giao diện, tính năng và kiểm tra lỗi",
             ai1Body:
               "Hỗ trợ xây dựng giao diện một trang gọn gàng, tích hợp kho hỏi đáp offline, đồng bộ song ngữ Việt – Anh và kiểm tra chương trình biên dịch ổn định.",
-            ai2Role: "Rà soát kiến trúc và tình huống biên",
+            ai2Role: "Rà soát kiến trúc, đề xuất mã sửa lỗi và biên tập",
             ai2Body:
-              "Hỗ trợ kiểm tra cấu trúc dự án, rà soát nguyên tắc an toàn nông nghiệp, phản biện các câu hỏi khó và biên tập tài liệu mạch lạc hơn.",
+              "Hỗ trợ kiểm tra cấu trúc dự án, đề xuất bản sửa mã (như rà soát server.ts và công cụ chuẩn bị dữ liệu), phản biện tình huống biên, rà soát an toàn nông nghiệp và biên tập tài liệu.",
             ai3Role: "Kịch bản hỏi đáp, ngôn ngữ và hồ sơ",
             ai3Body:
               "Hỗ trợ gợi ý kịch bản kiểm thử thực tế, trau chuốt câu chữ song ngữ Việt – Anh (giọng văn tôi – bạn, chuẩn hóa khuyến nghị / khuyến nông) và bố cục trình bày Vòng Loại.",
@@ -1083,9 +1114,9 @@
               "Hỗ trợ gợi ý đoạn mã lặp lại và viết nhanh các phần kiểm tra đơn vị khi chỉnh sửa trên kho mã nguồn.",
             techToggle: "Xem thêm chi tiết kỹ thuật của ứng dụng chính",
             techBody1:
-              "Ứng dụng chính dùng Google Gemini API qua máy chủ trung gian (server.ts, chế độ store: false, không lộ khóa API ở trình duyệt) để sàng lọc ảnh lá nhãn và trò chuyện; có tùy chọn nạp mô hình MobileNetV2 cục bộ bằng TensorFlow.js trong Dev Mode.",
+              "Ứng dụng chính dùng Google Gemini API (mặc định gemini-3.5-flash-lite, dự phòng gemini-helium) qua máy chủ trung gian (server.ts, store: false, không lộ khóa API ở trình duyệt); có tùy chọn nạp mô hình MobileNetV2 cục bộ bằng TensorFlow.js trong Dev Mode.",
             techBody2:
-              "Kho tham khảo offline của ứng dụng chính gồm ma trận 1.000.000 tổ hợp kết hợp 10.000 câu hỏi gốc song ngữ. Mã nguồn phát hành theo giấy phép MIT.",
+              "Kho tham khảo offline gồm 10.000 câu hỏi gốc song ngữ (có cấu trúc rõ ràng) và công cụ sinh biến thể 1.000.000 tổ hợp để gợi ý tham khảo ban đầu — không thay thế tư vấn cán bộ khuyến nông. Mã nguồn phát hành theo giấy phép MIT.",
             footerCopy: "© 2026 Nhãn Xanh (v0.3.0 · Thử nghiệm) · Giấy phép mã nguồn mở MIT",
             footerApp: "Ứng dụng chính",
             footerRepo: "Kho GitHub",
@@ -1179,9 +1210,9 @@
             ai1Role: "UI, features & build checks",
             ai1Body:
               "Helped build the clean single-page layout, offline Q&A bank, bilingual switching, and build stability checks.",
-            ai2Role: "Architecture review & edge cases",
+            ai2Role: "Architecture review, code patches & editing",
             ai2Body:
-              "Helped review project structure, agricultural safety rules, edge-case questions, and clearer documentation.",
+              "Helped review project structure, propose code patches (such as server.ts and data-prep tooling), check edge cases and agricultural safety rules, and edit documentation.",
             ai3Role: "Test cases, phrasing & dossier layout",
             ai3Body:
               "Helped suggest field test ideas, refine bilingual wording, and structure Round 1 presentation notes.",
@@ -1190,9 +1221,9 @@
               "Helped suggest repetitive code snippets and unit test drafts inside the editor.",
             techToggle: "View technical details for the main app",
             techBody1:
-              "The main app uses Google Gemini API behind a server proxy (server.ts, store: false, no API key in the browser) for leaf screening and chat, plus optional local TensorFlow.js MobileNetV2 loading inside Dev Mode.",
+              "The main app uses Google Gemini API (default gemini-3.5-flash-lite, fallback gemini-helium) behind a server proxy (server.ts, store: false, no API key in the browser), plus optional local TensorFlow.js MobileNetV2 loading inside Dev Mode.",
             techBody2:
-              "The main app's offline reference library pairs a 1,000,000-combination matrix with 10,000 curated bilingual base Q&As. Licensed under MIT.",
+              "The offline reference library pairs 10,000 structured bilingual base Q&As with a 1,000,000-combination template generator for initial reference only — not a substitute for agricultural extension advice. Licensed under MIT.",
             footerCopy: "© 2026 Nhãn Xanh (v0.3.0 · Experimental) · MIT License",
             footerApp: "Main app",
             footerRepo: "GitHub repo",

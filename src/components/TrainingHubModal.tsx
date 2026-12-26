@@ -415,6 +415,7 @@ export function TrainingHubModal({
         defaultLabel,
         valRatio,
         existingHashes,
+        language: isEn ? "en" : "vi",
         onProgress: setImportProgress,
       });
 
@@ -924,6 +925,11 @@ export function TrainingHubModal({
                   {isEn
                     ? "Automatically classifies by parent folder (choi_rong, healthy, khong_phai_la_nhan), STEM filenames, or restores a previously exported portable ZIP with its model."
                     : "Tôi tự phân loại theo tên thư mục cha (choi_rong, healthy, khong_phai_la_nhan), mã tệp STEM, lọc ảnh trùng, hoặc tự khôi phục trọn bộ từ gói ZIP đã xuất."}
+                </p>
+                <p className="mx-auto mt-2 max-w-md rounded-lg bg-[#F5F7F5] px-2.5 py-1.5 text-[11px] leading-relaxed text-[#525B50]">
+                  {isEn
+                    ? "Browser limit: 200 MB or 500 photos per batch. For 2–3 GB real datasets, use scripts/stem_data.py prepare + Google Drive + Google Colab (free T4 GPU)."
+                    : "Giới hạn trình duyệt: tối đa 200 MB hoặc 500 ảnh/lần. Với bộ ảnh thật 2–3 GB, bạn nên nén bằng scripts/stem_data.py prepare rồi đưa lên Google Drive + Google Colab (T4 GPU miễn phí)."}
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

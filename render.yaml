@@ -13,9 +13,23 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-helium
-      - key: GEMINI_FALLBACK_MODEL
         value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-helium
+      - key: AI_PROVIDER
+        value: auto
+      - key: AI_PREFER_EXTERNAL
+        value: "false"
+      - key: OPENAI_COMPAT_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: OPENAI_COMPAT_API_KEY
+        sync: false
+      - key: OPENAI_COMPAT_MODEL
+        value: openrouter/free
+      - key: OPENAI_COMPAT_VISION_MODEL
+        value: openrouter/free
+      - key: OPENAI_COMPAT_FALLBACK_MODEL
+        value: openrouter/free
       - key: APP_URL
         sync: false
       - key: DEV_MODE_PASSCODE

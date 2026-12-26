@@ -7,11 +7,13 @@ Quy chuẩn tên tệp: Giống_TìnhTrạng_BộPhận_STT.jpg (không phân bi
     Giống       : HC, DP, CV, MT, SN, T1
     Tình trạng  : K (khỏe mạnh), CR (chổi rồng)
     Bộ phận     : LA (lá), CH (chồi/ngọn), HO (chùm hoa), TO (toàn cây)
-    STT         : 4 chữ số, ví dụ 0001
+    STT         : 4–5 chữ số, ví dụ 0001..99999 (hỗ trợ bộ ảnh lớn 2–3 GB)
 
 Cách chạy (tương thích hoàn toàn với KIEM_TRA.bat):
-    python stem_data.py check    # kiểm tra tên tệp, metadata, trùng ảnh và tỉ lệ thực địa
-    python stem_data.py split    # chia tập theo cây (chống rò rỉ dữ liệu) -> data/train | val | test
+    python stem_data.py check                                # kiểm tra tên tệp, metadata, trùng ảnh và tỉ lệ thực địa
+    python stem_data.py split                                # chia tập theo cây (sao chép gốc) -> data/train | val | test
+    python stem_data.py prepare [--size 256] [--quality 88] [--out data] [--zip]
+                                                             # nén nhẹ EXIF-safe (256px/384px JPEG) cho Drive/Colab, giữ nguyên ảnh gốc
 
 Các lỗi đã vá so với bản Bo_Thu_Thap_Tam Thoi gốc:
 1. Chấp nhận tên tệp viết hoa/thường từ điện thoại (ví dụ HC_K_LA_0001.JPG).
@@ -19,6 +21,7 @@ Các lỗi đã vá so với bản Bo_Thu_Thap_Tam Thoi gốc:
 3. Bỏ qua tệp rác hệ thống (.DS_Store, Thumbs.db, desktop.ini) thay vì báo lỗi sai tên.
 4. Thống nhất logic trang_thai_xac_minh giữa check và split: chỉ ảnh da_xac_minh mới
    bắt buộc đủ 2 chữ ký xác nhận và mới tính vào lớp lá / số cây / tỉ lệ thực địa.
+5. Bỏ giới hạn cũ STT <= 100, băm SHA-256 theo từng khối 64 KB để tiết kiệm RAM và thêm lệnh prepare nén nhẹ ảnh 2–3 GB.
 """
 
 import csv
@@ -41,9 +44,13 @@ BO_PHAN = {"LA", "CH", "HO", "TO"}
 EXT = {"jpg", "jpeg", "png", "webp"}
 IGNORED_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
 NAME_RE = re.compile(
-    r"^([A-Z0-9]+)_([A-Z]+)_([A-Z]+)_(\d{4})\.(jpg|jpeg|png|webp)$",
+    r"^([A-Z0-9]+)_([A-Z]+)_([A-Z]+)_(\d{4,5})\.(jpg|jpeg|png|webp)$",
     re.IGNORECASE,
 )
+MAX_STT = 99999
+HASH_CHUNK_BYTES = 65536
+DEFAULT_PREPARE_SIZE = 256
+DEFAULT_PREPARE_QUALITY = 88
 
 CLASS_OF = {("K", "LA"): "healthy", ("CR", "LA"): "choi_rong"}
 REJECT_CLASS = "khong_phai_la_nhan"
@@ -81,6 +88,18 @@ def _is_verified(row):
 
 def _is_ignored_file(path):
     return path.name.lower() in IGNORED_FILES
+
+
+def _sha256_file(path, chunk_size=HASH_CHUNK_BYTES):
+    """Băm SHA-256 theo từng khối để không nạp toàn bộ ảnh gốc nặng vào RAM."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while True:
+            chunk = fh.read(chunk_size)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def parse_name(filename):
@@ -165,18 +184,18 @@ def check_dataset(raw_dir=RAW_DIR, meta_path=META_PATH, reject_dir=REJECT_DIR):
             continue
         giong, tt, bp, stt_s = code
         stt = int(stt_s)
-        if not 1 <= stt <= 100:
-            errors.append(f"{f}: STT {stt_s} ngoài khoảng 0001–0100 của nhiệm vụ")
+        if not 1 <= stt <= MAX_STT:
+            errors.append(f"{f}: STT {stt_s} ngoài khoảng hợp lệ 0001–{MAX_STT}")
         key = (giong, stt)
         if key in seen:
             errors.append(f"{f}: trùng mã STT {stt_s} của giống {giong} với {seen[key]}")
         seen[key] = f
-        if (tt == "K" and stt > 50) or (tt == "CR" and stt <= 50):
+        if len(files) <= 100 and ((tt == "K" and stt > 50) or (tt == "CR" and stt <= 50)):
             warnings.append(
-                f"{f}: STT {stt_s} không khớp khoảng theo bảng (K: 0001–0050, CR: 0051–0100), cần xác nhận"
+                f"{f}: STT {stt_s} không khớp khoảng gợi ý (K: 0001–0050, CR: 0051–0100), cần xác nhận"
             )
 
-        digest = hashlib.sha256((raw_dir / f).read_bytes()).hexdigest()
+        digest = _sha256_file(raw_dir / f)
         if digest in digests:
             errors.append(
                 f"{f}: trùng nội dung với {digests[digest]} (ảnh trùng làm kết quả đánh giá cao giả)"
@@ -307,12 +326,8 @@ def split_random(files, ratios=RATIOS, seed=SEED):
     }
 
 
-def build_split(raw_dir=RAW_DIR, reject_dir=REJECT_DIR, meta_path=META_PATH, data_dir=DATA_DIR):
-    if (data_dir / "train").exists():
-        raise SystemExit(
-            f"{data_dir / 'train'} đã tồn tại. Xóa data/train, val, test trước khi chia lại."
-        )
-
+def _plan_split(raw_dir=RAW_DIR, reject_dir=REJECT_DIR, meta_path=META_PATH):
+    """Kiểm định dữ liệu và lập kế hoạch chia train/val/test theo cay_id (chống rò rỉ)."""
     errors, _, _ = check_dataset(raw_dir, meta_path, reject_dir)
     if errors:
         raise SystemExit(
@@ -357,6 +372,53 @@ def build_split(raw_dir=RAW_DIR, reject_dir=REJECT_DIR, meta_path=META_PATH, dat
             + ". Cần thêm cây hoặc ảnh cho các lớp này."
         )
 
+    return plan, src, meta
+
+
+def _unique_jpg_name(used_names, original_name):
+    stem = Path(original_name).stem
+    candidate = f"{stem}.jpg"
+    counter = 1
+    while candidate.lower() in used_names:
+        candidate = f"{stem}_{counter}.jpg"
+        counter += 1
+    used_names.add(candidate.lower())
+    return candidate
+
+
+def _save_compact_jpeg(src_path, dst_path, Image, ImageOps, max_size, quality):
+    """Kiểm tra ảnh lỗi, xoay đúng hướng EXIF, thu nhỏ cạnh dài và lưu JPEG nhẹ."""
+    with Image.open(src_path) as im:
+        im.verify()
+    with Image.open(src_path) as im:
+        im = ImageOps.exif_transpose(im)
+        if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
+            rgba = im.convert("RGBA")
+            bg = Image.new("RGB", rgba.size, (255, 255, 255))
+            bg.paste(rgba, mask=rgba.split()[-1])
+            im = bg
+        elif im.mode != "RGB":
+            im = im.convert("RGB")
+        w, h = im.size
+        if max(w, h) > max_size:
+            im.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
+        im.save(dst_path, format="JPEG", quality=quality, optimize=True)
+
+
+def _print_split_table(plan):
+    print(f"{'Tập':<7}" + "".join(f"{c:>20}" for c in ALL_CLASSES))
+    for split in SPLITS:
+        print(f"{split:<7}" + "".join(f"{len(plan.get((split, c), [])):>20}" for c in ALL_CLASSES))
+
+
+def build_split(raw_dir=RAW_DIR, reject_dir=REJECT_DIR, meta_path=META_PATH, data_dir=DATA_DIR):
+    if (data_dir / "train").exists():
+        raise SystemExit(
+            f"{data_dir / 'train'} đã tồn tại. Xóa {data_dir / 'train'}, val, test trước khi chia lại."
+        )
+
+    plan, src, meta = _plan_split(raw_dir, reject_dir, meta_path)
+
     tree_split, report = {}, []
     for (split, cls), files in sorted(plan.items()):
         out = data_dir / split / cls
@@ -376,10 +438,135 @@ def build_split(raw_dir=RAW_DIR, reject_dir=REJECT_DIR, meta_path=META_PATH, dat
         writer.writerow(["file", "lop", "tap", "cay_id"])
         writer.writerows(report)
 
+    _print_split_table(plan)
+    print(f"\nĐã chia dữ liệu vào {data_dir}. Chi tiết từng ảnh: {data_dir / 'split_report.csv'}")
+
+
+def prepare_dataset(
+    raw_dir=RAW_DIR,
+    reject_dir=REJECT_DIR,
+    meta_path=META_PATH,
+    data_dir=DATA_DIR,
+    max_size=DEFAULT_PREPARE_SIZE,
+    quality=DEFAULT_PREPARE_QUALITY,
+    make_zip=False,
+):
+    """Chuẩn hóa EXIF + nén nhẹ sang JPEG cạnh dài max_size để tải nhanh lên Google Drive/Colab."""
+    if (data_dir / "train").exists():
+        raise SystemExit(
+            f"{data_dir / 'train'} đã tồn tại. Xóa {data_dir / 'train'}, val, test hoặc chọn --out khác."
+        )
+    if max_size < 128 or max_size > 1024:
+        raise SystemExit("Tham số --size phải nằm trong khoảng 128–1024 (khuyến nghị 256 hoặc 384).")
+    if quality < 60 or quality > 98:
+        raise SystemExit("Tham số --quality phải nằm trong khoảng 60–98 (khuyến nghị 88).")
+
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        print(
+            "Chưa có thư viện Pillow để nén và kiểm tra ảnh lỗi.\n"
+            "Bạn hãy cài bằng lệnh: pip install pillow\n"
+            "Hoặc dùng trực tiếp lệnh 'python scripts/stem_data.py split' rồi nén trong Google Colab."
+        )
+        sys.exit(2)
+
+    plan, src, meta = _plan_split(raw_dir, reject_dir, meta_path)
+
+    tree_split, report, skipped_corrupt = {}, [], []
+    raw_bytes = 0
+    out_bytes = 0
+    final_counts = Counter()
+
+    for (split, cls), files in sorted(plan.items()):
+        out = data_dir / split / cls
+        out.mkdir(parents=True, exist_ok=True)
+        used_names = set()
+        for f in files:
+            src_path = src[(split, cls)] / f
+            out_name = _unique_jpg_name(used_names, f)
+            dst_path = out / out_name
+            try:
+                raw_bytes += src_path.stat().st_size
+                _save_compact_jpeg(src_path, dst_path, Image, ImageOps, max_size, quality)
+                out_bytes += dst_path.stat().st_size
+                final_counts[(split, cls)] += 1
+            except Exception as exc:
+                if dst_path.exists():
+                    dst_path.unlink()
+                skipped_corrupt.append((f, str(exc)))
+                continue
+
+            if cls != REJECT_CLASS:
+                cay = meta[f]["cay_id"]
+                if tree_split.get(cay, split) != split:
+                    raise SystemExit(f"Lỗi nội bộ: cây {cay} nằm ở hai tập")
+                tree_split[cay] = split
+                report.append([f, out_name, cls, split, cay])
+
+    empty = [(s, c) for s in SPLITS for c in ALL_CLASSES if final_counts[(s, c)] == 0]
+    if empty:
+        raise SystemExit(
+            "Sau khi lọc ảnh lỗi, một số tập bị trống: "
+            + ", ".join(f"{c} ở {s}" for s, c in empty)
+        )
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+    with open(data_dir / "split_report.csv", "w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["file_goc", "file_compact", "lop", "tap", "cay_id"])
+        writer.writerows(report)
+
     print(f"{'Tập':<7}" + "".join(f"{c:>20}" for c in ALL_CLASSES))
     for split in SPLITS:
-        print(f"{split:<7}" + "".join(f"{len(plan.get((split, c), [])):>20}" for c in ALL_CLASSES))
-    print(f"\nĐã chia dữ liệu vào {data_dir}. Chi tiết từng ảnh: {data_dir / 'split_report.csv'}")
+        print(f"{split:<7}" + "".join(f"{final_counts[(split, c)]:>20}" for c in ALL_CLASSES))
+
+    raw_mb = raw_bytes / (1024 * 1024)
+    out_mb = out_bytes / (1024 * 1024)
+    saved_pct = (1 - (out_bytes / raw_bytes)) * 100 if raw_bytes > 0 else 0.0
+    print(
+        f"\nĐã chuẩn hóa JPEG {max_size}px (quality={quality}) vào {data_dir} "
+        f"(giữ nguyên ảnh gốc ở {raw_dir} và {REJECT_DIR})."
+    )
+    print(f"Dung lượng: {raw_mb:.1f} MB -> {out_mb:.1f} MB (giảm {saved_pct:.1f}%).")
+    if skipped_corrupt:
+        print(f"Đã bỏ qua {len(skipped_corrupt)} ảnh lỗi:")
+        for fname, reason in skipped_corrupt[:20]:
+            print(f"  - {fname}: {reason}")
+
+    if make_zip:
+        zip_base = data_dir.parent / f"{data_dir.name}_compact"
+        archive_path = Path(shutil.make_archive(str(zip_base), "zip", str(data_dir)))
+        zip_mb = archive_path.stat().st_size / (1024 * 1024)
+        print(f"Đã đóng gói ZIP gọn nhẹ: {archive_path} ({zip_mb:.1f} MB)")
+
+
+def _parse_prepare_args(args):
+    max_size = DEFAULT_PREPARE_SIZE
+    quality = DEFAULT_PREPARE_QUALITY
+    out_dir = DATA_DIR
+    make_zip = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--zip":
+            make_zip = True
+            i += 1
+        elif arg == "--size" and i + 1 < len(args):
+            max_size = int(args[i + 1])
+            i += 2
+        elif arg == "--quality" and i + 1 < len(args):
+            quality = int(args[i + 1])
+            i += 2
+        elif arg == "--out" and i + 1 < len(args):
+            out_dir = Path(args[i + 1])
+            i += 2
+        else:
+            raise SystemExit(
+                f"Tham số không hợp lệ: {arg}\n"
+                "Cách dùng: python stem_data.py prepare [--size 256] [--quality 88] [--out data] [--zip]"
+            )
+    return max_size, quality, out_dir, make_zip
 
 
 def main():
@@ -401,8 +588,21 @@ def main():
         sys.exit(1 if errors else 0)
     elif cmd == "split":
         build_split()
+    elif cmd == "prepare":
+        max_size, quality, out_dir, make_zip = _parse_prepare_args(sys.argv[2:])
+        prepare_dataset(
+            data_dir=out_dir,
+            max_size=max_size,
+            quality=quality,
+            make_zip=make_zip,
+        )
     else:
-        print("Cách dùng: python stem_data.py [check|split]")
+        print(
+            "Cách dùng:\n"
+            "  python stem_data.py check\n"
+            "  python stem_data.py split\n"
+            "  python stem_data.py prepare [--size 256] [--quality 88] [--out data] [--zip]"
+        )
         sys.exit(2)
 
 

@@ -97,9 +97,15 @@ import {
   type ActiveClassKey,
   type ChatMessage,
   type CrossCheckResult,
+  type EngineMode,
   type FollowUpAnswers,
   type ScanResult,
 } from "@/src/shared/longan";
+import {
+  formatWebCommandNotice,
+  validateWebCommand,
+  type WebCommand,
+} from "@/src/shared/webCommands";
 import {
   STEM_VARIETY_TRACKS,
   createEmptyVarietyCounts,
@@ -174,6 +180,16 @@ export default function App() {
   const [localModelLoading, setLocalModelLoading] = useState(false);
   const [localModelError, setLocalModelError] = useState<string | null>(null);
   const [threshold, setThreshold] = useState<number>(DEFAULT_CONF_THRESHOLD);
+  const [engineMode, setEngineMode] = useState<EngineMode>(() => {
+    try {
+      const saved = window.localStorage.getItem("nhan_xanh_engine_mode");
+      if (saved === "auto" || saved === "local" || saved === "cloud") return saved;
+    } catch {
+      // Ignore storage errors.
+    }
+    return "auto";
+  });
+  const [pendingClearChatConfirm, setPendingClearChatConfirm] = useState(false);
   const [testerImageCount, setTesterImageCount] = useState<number>(0);
 
   const [chatContextResult, setChatContextResult] = useState<ScanResult | null>(
@@ -358,6 +374,15 @@ export default function App() {
   const handleChangeLanguage = (next: AppLanguage) => {
     setLanguage(next);
     saveLanguage(next);
+  };
+
+  const handleChangeEngineMode = (next: EngineMode) => {
+    setEngineMode(next);
+    try {
+      window.localStorage.setItem("nhan_xanh_engine_mode", next);
+    } catch {
+      // Ignore storage errors.
+    }
   };
 
   const handleOpenGuide = useCallback(() => {
@@ -550,7 +575,9 @@ export default function App() {
     chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
   ): Promise<ScanResult> => {
     const parsedStem = parseStemFilename(fileName);
-    if (localModelName) {
+    const shouldTryLocal = engineMode === "local" || (engineMode === "auto" && Boolean(localModelName));
+
+    if (shouldTryLocal) {
       const tfjs = await import("@/src/lib/tfjsClassifier");
       if (tfjs.getLoadedLocalModel()) {
         const localRes = await tfjs.classifyWithLocalModel(
@@ -574,6 +601,13 @@ export default function App() {
           stemInfo: parsedStem,
           source: "mobilenet_tfjs",
         };
+      }
+      if (engineMode === "local") {
+        throw new Error(
+          language === "en"
+            ? "No local MobileNetV2 model is loaded on this device yet. Switch to Auto or External AI to screen right now."
+            : "Chưa có mô hình MobileNetV2 cục bộ trên máy. Bạn chuyển sang Tự động hoặc AI ngoài để sàng lọc ngay nhé."
+        );
       }
     }
 
@@ -764,6 +798,48 @@ export default function App() {
         )
       );
       void uploadChatScan(assistantMsgId, scan, img, isSample);
+
+      // Two-AI handoff: after local MobileNetV2 finishes, send ONLY compact JSON
+      // (never raw image bytes) to AI 2 (/api/explain) for a warm 2-3 sentence note.
+      if (scan.source === "mobilenet_tfjs") {
+        void fetch("/api/explain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language,
+            label: scan.label,
+            confidence: scan.confidence,
+            probs: scan.probs,
+            status: scan.status,
+            threshold,
+            source: "mobilenet_tfjs",
+            observations: scan.observations,
+            chatContext: contextSnapshot.slice(-4),
+          }),
+        })
+          .then(async (resp) => {
+            if (!resp.ok) return;
+            const adv = (await resp.json().catch(() => null)) as {
+              explanation?: string;
+            } | null;
+            const note = adv?.explanation?.trim();
+            if (!note) return;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId && m.scanResult
+                  ? {
+                      ...m,
+                      scanResult: { ...m.scanResult, detailedExplanation: note },
+                      text: `${t.chat.resultCardLabel}: ${scan.name} (${formatPercent(scan.confidence)}).${contextLine}\n\n${note}`,
+                    }
+                  : m
+              )
+            );
+          })
+          .catch(() => {
+            // Keep local screening message cleanly when offline or rate-limited.
+          });
+      }
       if (!isSample) {
         const storedUrl = img.previewDataUrl || img.sharePreviewDataUrl;
         if (storedUrl) {
@@ -862,27 +938,62 @@ export default function App() {
     try {
       const meta = chatScanMetaRef.current.get(msgId);
       const imgToCheck = meta?.img ?? (await prepareImageFromUrl(scan.imageThumb));
-      const chatContext = buildChatContextForAnalyze(messages);
-      const payload = await callCloudAnalyze(imgToCheck, chatContext);
-      const crossCheck: CrossCheckResult = {
-        label: payload.label!,
-        name: payload.name!,
-        confidence: payload.confidence!,
-        status: payload.status!,
-        observations: payload.observations || [],
-        checkedAt: new Date().toISOString(),
-      };
+      let crossCheck: CrossCheckResult;
+      let extraDetailed = "";
+      let extraContextUsed: boolean | undefined;
+      let extraContextSummary = "";
+      let extraObservations = scan.observations;
+
+      if (scan.source === "cloud_ai") {
+        // Reverse comparison: Cloud/External AI -> compare with local MobileNetV2.
+        const tfjs = await import("@/src/lib/tfjsClassifier");
+        if (!tfjs.getLoadedLocalModel()) {
+          throw new Error(
+            language === "en"
+              ? "No local MobileNetV2 model is loaded on this device yet."
+              : "Chưa có mô hình MobileNetV2 cục bộ trên máy để đối chiếu."
+          );
+        }
+        const localRes = await tfjs.classifyWithLocalModel(
+          imgToCheck.previewDataUrl,
+          threshold,
+          language
+        );
+        crossCheck = {
+          label: localRes.label,
+          name: localRes.name,
+          confidence: localRes.confidence,
+          status: localRes.status,
+          observations: localRes.observations || [],
+          checkedAt: new Date().toISOString(),
+        };
+        extraObservations = localRes.observations || scan.observations;
+      } else {
+        // Forward comparison: Local MobileNetV2 -> compare with Cloud/External AI.
+        const chatContext = buildChatContextForAnalyze(messages);
+        const payload = await callCloudAnalyze(imgToCheck, chatContext);
+        crossCheck = {
+          label: payload.label!,
+          name: payload.name!,
+          confidence: payload.confidence!,
+          status: payload.status!,
+          observations: payload.observations || [],
+          checkedAt: new Date().toISOString(),
+        };
+        extraDetailed = payload.detailedExplanation || "";
+        extraContextUsed = payload.contextUsed;
+        extraContextSummary = payload.contextSummary || "";
+        extraObservations = payload.observations || scan.observations;
+      }
 
       const updated: ScanResult = {
         ...scan,
         crossCheck,
-        ...(payload.detailedExplanation
-          ? { detailedExplanation: payload.detailedExplanation }
-          : {}),
-        ...(typeof payload.contextUsed === "boolean"
+        ...(extraDetailed ? { detailedExplanation: extraDetailed } : {}),
+        ...(typeof extraContextUsed === "boolean"
           ? {
-              contextUsed: payload.contextUsed,
-              contextSummary: payload.contextSummary || "",
+              contextUsed: extraContextUsed,
+              contextSummary: extraContextSummary,
             }
           : {}),
       };
@@ -902,7 +1013,7 @@ export default function App() {
               confidence: scan.confidence,
               status: scan.status,
               source: scan.source,
-              observations: payload.observations || scan.observations,
+              observations: extraObservations,
               crossCheckLabel: crossCheck.label,
               crossCheckConfidence: crossCheck.confidence,
             })
@@ -1028,6 +1139,42 @@ export default function App() {
       saveChatThreads(remaining);
       return remaining;
     });
+  };
+
+  const executeWebCommand = (cmd: WebCommand): string => {
+    switch (cmd.type) {
+      case "open_camera":
+        handleRequestCameraOpen();
+        break;
+      case "open_file_picker":
+        handleRequestFileOpen();
+        break;
+      case "open_faq":
+        setFaqModalOpen(true);
+        break;
+      case "open_guide":
+        handleOpenGuide();
+        break;
+      case "switch_language":
+        handleChangeLanguage(cmd.language);
+        break;
+      case "set_engine_mode":
+        handleChangeEngineMode(cmd.mode);
+        break;
+      case "request_clear_chat":
+        setPendingClearChatConfirm(true);
+        break;
+    }
+    return formatWebCommandNotice(cmd, cmd.type === "switch_language" ? cmd.language : language);
+  };
+
+  const handleConfirmClearChat = () => {
+    setPendingClearChatConfirm(false);
+    handleNewChat();
+  };
+
+  const handleCancelClearChat = () => {
+    setPendingClearChatConfirm(false);
   };
 
   const handleInsertOfflineQa = (question: string, answer: string) => {
@@ -1198,8 +1345,10 @@ export default function App() {
 
       while (true) {
         const { done, value } = await reader.read();
-        clearRequestTimeout();
-        if (done) break;
+        if (done) {
+          clearRequestTimeout();
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
 
         const chunks = buffer.split("\n\n");
@@ -1215,21 +1364,40 @@ export default function App() {
             delta?: string;
             done?: boolean;
             error?: string;
+            command?: unknown;
           };
           try {
             event = JSON.parse(jsonStr) as {
               delta?: string;
               done?: boolean;
               error?: string;
+              command?: unknown;
             };
           } catch {
             continue;
           }
 
           if (event.error) {
+            clearRequestTimeout();
             throw new Error(event.error);
           }
+          if (event.command !== undefined) {
+            const validCmd = validateWebCommand(event.command);
+            if (validCmd) {
+              clearRequestTimeout();
+              const notice = executeWebCommand(validCmd);
+              if (!accumulated.trim()) {
+                accumulated = notice;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId ? { ...m, text: notice } : m
+                  )
+                );
+              }
+            }
+          }
           if (event.delta) {
+            clearRequestTimeout();
             accumulated += event.delta;
             const snapshot = accumulated;
             setMessages((prev) =>
@@ -1390,9 +1558,15 @@ export default function App() {
             contextResult={chatContextResult}
             devModeActive={Boolean(devToken)}
             threshold={threshold}
+            engineMode={engineMode}
+            localModelName={localModelName}
+            pendingClearChatConfirm={pendingClearChatConfirm}
             crossCheckingMsgId={crossCheckingMsgId}
             crossCheckErrors={crossCheckErrors}
             onChangeLanguage={handleChangeLanguage}
+            onChangeEngineMode={handleChangeEngineMode}
+            onConfirmClearChat={handleConfirmClearChat}
+            onCancelClearChat={handleCancelClearChat}
             onClearContext={() => setChatContextResult(null)}
             onSendMessage={(text) => void sendChatMessage(text)}
             onSelectSample={(sample) => void handleSelectSample(sample)}

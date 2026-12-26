@@ -37,6 +37,7 @@ import {
   FOLLOWUP_QUESTIONS,
   formatPercent,
   type ChatMessage,
+  type EngineMode,
   type FollowUpAnswer,
   type FollowUpAnswers,
   type ScanResult,
@@ -88,9 +89,15 @@ interface ChatViewProps {
   contextResult: ScanResult | null;
   devModeActive: boolean;
   threshold: number;
+  engineMode: EngineMode;
+  localModelName: string | null;
+  pendingClearChatConfirm: boolean;
   crossCheckingMsgId: string | null;
   crossCheckErrors: Record<string, string>;
   onChangeLanguage: (lang: AppLanguage) => void;
+  onChangeEngineMode: (mode: EngineMode) => void;
+  onConfirmClearChat: () => void;
+  onCancelClearChat: () => void;
   onClearContext: () => void;
   onSendMessage: (text: string) => void;
   onSelectSample: (sample: FarmerSample) => void;
@@ -133,9 +140,15 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
       contextResult,
       devModeActive,
       threshold,
+      engineMode,
+      localModelName,
+      pendingClearChatConfirm,
       crossCheckingMsgId,
       crossCheckErrors,
       onChangeLanguage,
+      onChangeEngineMode,
+      onConfirmClearChat,
+      onCancelClearChat,
       onClearContext,
       onSendMessage,
       onSelectSample,
@@ -739,32 +752,67 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                           </div>
                         ) : null}
 
-                        {scan.source === "mobilenet_tfjs" ? (
+                        {scan.source === "mobilenet_tfjs" ||
+                        localModelName ||
+                        scan.crossCheck ? (
                           <div className="rounded-xl border border-[#DCE2DB] bg-[#F5F7F5] p-3">
                             {scan.crossCheck ? (
-                              <div className="space-y-0.5 text-xs sm:text-sm">
-                                <div className="font-semibold text-[#24613A]">
-                                  {s.crossCheckDone}
+                              <div className="space-y-1 text-xs sm:text-sm">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <span className="font-semibold text-[#24613A]">
+                                    {s.crossCheckDone}
+                                  </span>
+                                  <span
+                                    className={`font-semibold ${
+                                      scan.label === scan.crossCheck.label
+                                        ? "text-[#1B4B2C]"
+                                        : "text-[#9A5B0A]"
+                                    }`}
+                                  >
+                                    {scan.label === scan.crossCheck.label
+                                      ? isEn
+                                        ? "Agreed"
+                                        : "Trùng khớp"
+                                      : isEn
+                                        ? "Differ — check closer"
+                                        : "Khác nhau — nên xem kỹ"}
+                                  </span>
                                 </div>
-                                <div className="font-semibold text-[#1F241E]">
-                                  {getLocalizedClassName(
-                                    language,
-                                    scan.crossCheck.label,
-                                    scan.crossCheck.name
-                                  )}{" "}
-                                  ·{" "}
-                                  <span className="tabular-nums">
-                                    {formatPercent(scan.crossCheck.confidence)}
+                                <div className="text-[#1F241E]">
+                                  <span className="text-[#525B50]">
+                                    {scan.source === "mobilenet_tfjs"
+                                      ? isEn
+                                        ? "External AI: "
+                                        : "AI ngoài: "
+                                      : isEn
+                                        ? "Local MobileNetV2: "
+                                        : "MobileNetV2: "}
+                                  </span>
+                                  <span className="font-semibold">
+                                    {getLocalizedClassName(
+                                      language,
+                                      scan.crossCheck.label,
+                                      scan.crossCheck.name
+                                    )}{" "}
+                                    ·{" "}
+                                    <span className="tabular-nums">
+                                      {formatPercent(scan.crossCheck.confidence)}
+                                    </span>
                                   </span>
                                 </div>
                               </div>
                             ) : (
                               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <span className="text-xs text-[#525B50]">
-                                  {s.crossCheckPrompt}
+                                  {scan.source === "mobilenet_tfjs"
+                                    ? s.crossCheckPrompt
+                                    : isEn
+                                      ? "Compare with local MobileNetV2 on this device."
+                                      : "Đối chiếu thêm với mô hình MobileNetV2 trên máy."}
                                 </span>
                                 <button
                                   type="button"
+                                  data-testid="compare-two-ai-btn"
                                   disabled={isCrossCheckingThis}
                                   onClick={() => onCrossCheckScan(msg.id, scan)}
                                   className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#24613A] bg-white px-3 text-xs font-semibold text-[#24613A] hover:bg-[#E7F1EA] disabled:opacity-60"
@@ -775,7 +823,9 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                                       <span>{s.crossCheckRunning}</span>
                                     </>
                                   ) : (
-                                    <span>{s.crossCheckBtn}</span>
+                                    <span>
+                                      {isEn ? "Compare 2 AIs" : "Đối chiếu 2 AI"}
+                                    </span>
                                   )}
                                 </button>
                               </div>
@@ -1044,11 +1094,41 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
               </div>
             ) : null}
 
-            {/* Zalo-style quick action toolbar: Camera (live) and File picker only */}
+            {pendingClearChatConfirm ? (
+              <div
+                role="region"
+                aria-label={isEn ? "Confirm clearing chat" : "Xác nhận xóa cuộc trò chuyện"}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EED2C9] bg-[#FDF1ED] px-3 py-2 text-xs text-[#8A2F20] sm:px-4 sm:text-sm"
+              >
+                <span className="font-medium">
+                  {isEn
+                    ? "Start a fresh empty chat and clear this thread?"
+                    : "Bạn muốn xóa cuộc trò chuyện hiện tại và mở đoạn mới?"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onCancelClearChat}
+                    className="rounded-lg border border-[#D8BFB7] bg-white px-2.5 py-1 text-xs font-medium text-[#4A3C38] hover:bg-[#F7F1EE]"
+                  >
+                    {isEn ? "Cancel" : "Hủy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onConfirmClearChat}
+                    className="rounded-lg bg-[#A63A2B] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#8E2F22]"
+                  >
+                    {isEn ? "Clear" : "Xóa"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Quick action toolbar: Camera, File picker, and compact 3-mode screening selector */}
             <div className="flex items-center justify-between gap-2 border-b border-[#F0F2F0] px-2.5 py-1.5 sm:px-4">
               <div
                 data-tour="media"
-                className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5"
+                className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto sm:gap-1.5"
               >
                 <button
                   type="button"
@@ -1080,6 +1160,38 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                     {isEn ? "From files" : "Ảnh từ tệp"}
                   </span>
                 </button>
+
+                <div
+                  role="group"
+                  aria-label={isEn ? "Screening AI mode" : "Chế độ AI sàng lọc"}
+                  className="ml-auto inline-flex shrink-0 items-center rounded-lg border border-[#DCE2DB] bg-[#F5F7F5] p-0.5 text-[11px]"
+                >
+                  {(
+                    [
+                      { key: "auto", label: isEn ? "Auto" : "Tự động" },
+                      { key: "local", label: "MobileNetV2" },
+                      { key: "cloud", label: isEn ? "External" : "AI ngoài" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = engineMode === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        data-testid={`engine-mode-${opt.key}`}
+                        aria-pressed={active}
+                        onClick={() => onChangeEngineMode(opt.key)}
+                        className={`min-h-[30px] whitespace-nowrap rounded-md px-2 font-medium transition-colors ${
+                          active
+                            ? "bg-[#24613A] text-white shadow-xs"
+                            : "text-[#495347] hover:bg-white hover:text-[#1B4B2C]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

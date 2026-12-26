@@ -27,18 +27,18 @@
 ### 2.1. Công cụ AI hoạt động thực tế bên trong sản phẩm (AI runtime)
 | Tên dịch vụ / mô hình | Vai trò trong sản phẩm | Ghi chú an toàn & bảo mật |
 | --- | --- | --- |
-| **Google Gemini API (`gemini-helium`, dự phòng `gemini-3.5-flash-lite`)** | Phân tích hình ảnh lá/chồi nhãn kết hợp ngữ cảnh cuộc trò chuyện (trả JSON 3 lớp, độ tin cậy %, nhận xét quan sát và giải thích 3 phần); hỗ trợ hỏi đáp song ngữ dạng chữ | Gọi qua máy chủ trung gian `server.ts`, không lộ API key phía trình duyệt; bật chế độ `store: false` để không lưu trữ hội thoại trên API; tự thử lại 1 lần với mô hình dự phòng nếu mô hình chính lỗi cấu hình `400/404` |
+| **Google Gemini API (`gemini-3.5-flash-lite`, dự phòng `gemini-helium`)** | Phân tích hình ảnh lá/chồi nhãn kết hợp ngữ cảnh cuộc trò chuyện (trả JSON 3 lớp, độ tin cậy %, nhận xét quan sát và giải thích 3 phần); hỗ trợ hỏi đáp song ngữ dạng chữ | Gọi qua máy chủ trung gian `server.ts`, không lộ API key phía trình duyệt; bật `store: false`; tự chuyển đổi sang mô hình dự phòng nếu quá hạn (12 giây chữ đầu chat, 18 giây phân tích ảnh) hoặc lỗi cấu hình `400/404` |
 | **TensorFlow.js / MobileNetV2 *(tùy chọn cục bộ)*** | Cho phép tester/nhà phát triển nạp mô hình riêng `.json`/`.bin` để chạy phân loại trực tiếp trên trình duyệt | Chỉ kích hoạt trong Dev Mode khi đội nạp tệp mô hình đã huấn luyện |
 | **Web Speech API (trình duyệt)** | Chuyển giọng nói thành văn bản tiếng Việt / tiếng Anh trong ô Trò chuyện | Chạy qua cơ chế xin quyền micro rõ ràng của trình duyệt |
 
 ### 2.2. Công cụ AI hỗ trợ quá trình phát triển
 | Công cụ | Mức độ & mục đích sử dụng |
 | --- | --- |
-| **Google AI Studio** | Hỗ trợ xây dựng và chỉnh sửa giao diện web, đại tu bố cục một trang kiểu Zalo, tách Dev Mode, đồng bộ song ngữ Việt – Anh, xây bộ câu hỏi tổ hợp offline, kiểm tra biên dịch TypeScript và rà soát tài liệu theo kế hoạch đội duyệt |
-| **Claude** | Hỗ trợ rà soát kiến trúc mã nguồn, kiểm tra logic an toàn, phản biện các trường hợp biên/câu hỏi khó và biên tập lại tài liệu dự án mạch lạc hơn |
+| **Google AI Studio** | Hỗ trợ xây dựng và chỉnh sửa giao diện web, đại tu bố cục một trang kiểu Zalo, tách Dev Mode, đồng bộ song ngữ Việt – Anh, xây bộ câu hỏi offline, tối ưu tốc độ máy chủ/tải trang, kiểm tra biên dịch TypeScript và rà soát tài liệu theo kế hoạch đội duyệt |
+| **Claude** | Hỗ trợ rà soát kiến trúc mã nguồn, đề xuất bản sửa mã (như `server.ts`, script kiểm tra dữ liệu), kiểm tra logic an toàn, phản biện tình huống biên/câu hỏi khó và biên tập tài liệu |
 | **ChatGPT** | Hỗ trợ gợi ý kịch bản kiểm thử thực tế, hoàn thiện diễn đạt song ngữ Việt – Anh (`tôi – bạn`, chuẩn hóa `khuyến nghị / khuyến nông`) và phác thảo cấu trúc thuyết minh hồ sơ |
 | **GitHub Copilot** | Hỗ trợ gợi ý hoàn thiện mã, chỉnh sửa lặp lại nhanh và bổ sung kiểm thử trong quá trình làm việc trên trình soạn thảo mã |
-| **Kho câu hỏi lai (offline)** | **10.000 câu hỏi gốc** (`public/data/faq_10000/` tạo từ `scripts/generate-faq-10000.mjs`) kết hợp ma trận tất định **1.000.000 tổ hợp** (`src/shared/millionQa.ts`); **đội rà soát nội dung để bảo đảm không kê liều thuốc hóa học** |
+| **Kho câu hỏi lai (offline)** | **10.000 câu hỏi gốc có cấu trúc** (`public/data/faq_10000/` tạo từ `scripts/generate-faq-10000.mjs`) kết hợp công cụ ghép biến thể **1.000.000 tổ hợp** (`src/shared/millionQa.ts`); **1.000.000 là số tổ hợp tham khảo sinh theo mẫu, không phải 1.000.000 câu đã kiểm duyệt độc lập** — cần cán bộ khuyến nông rà soát bộ câu gốc |
 
 ---
 
@@ -49,7 +49,7 @@ Tất cả thư viện sử dụng đều theo giấy phép mã nguồn mở h�
 | Nhóm | Thư viện / Dịch vụ | Công dụng |
 | --- | --- | --- |
 | Giao diện & build | `react`, `react-dom`, `vite`, `typescript`, `tailwindcss`, `lucide-react` | Giao diện mobile-first, PWA thích ứng đa kích thước màn hình |
-| PWA & Offline | `vite-plugin-pwa` (Workbox) | Lưu đệm vỏ ứng dụng, phông chữ và ngân hàng 3.000 câu hỏi để dùng khi mất mạng |
+| PWA & Offline | `vite-plugin-pwa` (Workbox) | Lưu đệm vỏ ứng dụng, phông chữ và kho 10.000 câu hỏi gốc để dùng khi mất mạng |
 | Máy chủ trung gian | `express`, `dotenv`, `tsx` | API bảo mật `/api/analyze`, `/api/chat`, `/api/dev/*`, `/api/health` |
 | SDK AI | `@google/genai` | Kết nối API phân tích ảnh và trò chuyện ở phía máy chủ |
 | Cơ sở dữ liệu | `firebase` (Firestore) & `IndexedDB` (trình duyệt) | Firestore chỉ-ghi cho mẫu đóng góp ẩn danh (đã bật quy tắc bảo mật nghiêm ngặt); IndexedDB lưu thư viện ảnh kiểm thử offline trên máy tester |
@@ -99,4 +99,4 @@ Nhãn Xanh **không** sử dụng ảnh do AI vẽ làm mẫu kiểm tra. Toàn 
 - **Không thu thập dữ liệu cá nhân:** Ứng dụng không yêu cầu đăng nhập, họ tên, số điện thoại, địa chỉ hay vị trí GPS.
 - **Bảo vệ khóa API & mật khẩu:** `GEMINI_API_KEY` và `DEV_MODE_PASSCODE` chỉ được cấu hình ở phía máy chủ qua biến môi trường (không đưa vào mã nguồn giao diện, không commit tệp `.env`).
 - **Quyền kiểm soát của người dùng:** Ảnh người dùng chỉ gửi lên Firestore (ẩn danh, nén nhẹ ≤ ~78 KB) khi người dùng bật công tắc đồng ý; mọi ảnh mẫu và ảnh từ thư viện tester đều bị loại trừ.
-- **Nguyên tắc an toàn nông nghiệp:** Không kê liều thuốc hóa học; luôn khuyến nghị bà con tham khảo cán bộ khuyến nông địa phương trước khi cắt tỉa hoặc xử lý vườn.
+- **Nguyên tắc an toàn nông nghiệp:** Không kê liều thuốc hóa học; luôn khuyến nghị bạn tham khảo cán bộ khuyến nông địa phương trước khi cắt tỉa hoặc xử lý vườn.

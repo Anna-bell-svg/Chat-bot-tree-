@@ -81,6 +81,11 @@ Mở trình duyệt tại `http://localhost:3000`.
 | `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ (dán đúng chuỗi khóa, không dư khoảng trắng hoặc dấu ngoặc kép). |
 | `GEMINI_MODEL` | Không | Mô hình mặc định cho AI máy chủ (`gemini-helium`). |
 | `GEMINI_FALLBACK_MODEL` | Không | Mô hình dự phòng tự thử lại 1 lần khi mô hình chính trả lỗi `400/404` không phải lỗi khóa API (`gemini-3.5-flash-lite`). |
+| `AI_PROVIDER` | Không | `auto` (mặc định: thử Gemini, nếu lỗi tự chuyển sang API ngoài), `gemini`, hoặc `openai_compat`. |
+| `OPENAI_COMPAT_BASE_URL` | Không | Địa chỉ gốc HTTPS của API ngoài chuẩn OpenAI (vd: `https://openrouter.ai/api/v1` hoặc `https://api.groq.com/openai/v1`). |
+| `OPENAI_COMPAT_API_KEY` | Không | Khóa API của nhà cung cấp ngoài (chỉ lưu trên máy chủ). |
+| `OPENAI_COMPAT_MODEL` | Không | Tên mô hình hỏi đáp chữ của API ngoài (vd: model miễn phí trên OpenRouter/Groq). |
+| `OPENAI_COMPAT_VISION_MODEL` | Không | Tên mô hình hỗ trợ đọc ảnh lá nhãn trên API ngoài (nếu để trống sẽ dùng `OPENAI_COMPAT_MODEL`). |
 | `DEV_MODE_PASSCODE` | Bắt buộc ở bản chạy thật | Mật khẩu xác thực phía máy chủ để mở Dev Mode (nhấn 7 lần logo). |
 | `TRUST_PROXY_HOPS` | Không | Số lớp proxy tin cậy để đọc đúng IP (mặc định `1` khi `NODE_ENV=production`). |
 | `AI_RATE_LIMIT_PER_10_MIN` | Không | Giới hạn lượt gọi `/api/analyze` và `/api/chat` mỗi IP trong 10 phút (mặc định `60`). |

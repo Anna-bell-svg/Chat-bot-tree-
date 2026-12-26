@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('dist-server',{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test scripts/test-core.ts",
+    "test": "tsx --test scripts/test-core.ts scripts/test-two-ai.ts",
     "verify": "npm run lint && eslint firestore.rules && npm test && npm run build"
   },
   "dependencies": {
