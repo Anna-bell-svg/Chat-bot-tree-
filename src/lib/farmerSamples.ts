@@ -1,5 +1,7 @@
 import realHealthyLeafImg from "@/src/assets/images/real_healthy_longan_leaf.jpg";
+import realHealthyLeafThumb from "@/src/assets/images/real_healthy_longan_leaf_thumb.webp";
 import realLonganFruitsImg from "@/src/assets/images/real_longan_fruits_wikimedia.jpg";
+import realLonganFruitsThumb from "@/src/assets/images/real_longan_fruits_wikimedia_thumb.webp";
 import { getTranslations } from "@/src/lib/i18n";
 import type { AppLanguage } from "@/src/lib/storage";
 
@@ -9,6 +11,7 @@ export interface FarmerSample {
   caption: string;
   credit: string;
   src: string;
+  thumbSrc?: string;
   alt: string;
 }
 
@@ -21,6 +24,7 @@ export function getFarmerSamples(language: AppLanguage): FarmerSample[] {
       caption: t.sampleHealthyCaption,
       credit: "Gihan Jayaweera · CC BY-SA 3.0",
       src: realHealthyLeafImg,
+      thumbSrc: realHealthyLeafThumb,
       alt:
         language === "en"
           ? "Real orchard photo of healthy longan leaves"
@@ -32,6 +36,7 @@ export function getFarmerSamples(language: AppLanguage): FarmerSample[] {
       caption: t.sampleFruitCaption,
       credit: "Dinkum · CC0",
       src: realLonganFruitsImg,
+      thumbSrc: realLonganFruitsThumb,
       alt:
         language === "en"
           ? "Real photo of fresh longan fruit cluster"

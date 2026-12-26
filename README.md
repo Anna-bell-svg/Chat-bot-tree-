@@ -2,8 +2,8 @@
 
 Ứng dụng web mã nguồn mở (giấy phép **MIT**) với mục tiêu **hỗ trợ xác định (sàng lọc sớm) một số bệnh trên cây nhãn** (*Dimocarpus longan*), đồng thời **cung cấp thông tin tham khảo** song ngữ **Việt – Anh (`VI | EN`)** cho bạn và các bên quan tâm ngoài dự án (người trồng nhãn, học sinh/nhóm STEM, cán bộ khuyến nông và đơn vị nghiên cứu).
 
-- **Bản web đầy đủ chức năng + hướng dẫn 5 bước dễ dùng (`/de-dung/`):** Chạy trên máy chủ full-stack (**Render**, **Docker**, hoặc **Cloud Run Publish**) để có đủ AI chụp ảnh, trò chuyện trực tiếp, kho 1.000.000 câu và hoạt ảnh mượt tự tắt khi bật giảm chuyển động — xem [hướng dẫn triển khai 3 bước](#triển-khai-bản-đầy-đủ-chức-năng-de-dung) bên dưới. *(Lưu ý: GitHub Pages chỉ chạy trang tĩnh nên không chạy được `/de-dung/` hay AI máy chủ.)*
-- **Trang giới thiệu tĩnh giữ nguyên (GitHub Pages / `/gioi-thieu/`):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(trang giới thiệu thuần thông tin `docs/index.html`, `v0.3.0 · Thử nghiệm`, không chạy AI tại đây, kèm công bố 4 công cụ AI — xem [hướng dẫn bật 4 bước](#bật-trang-giới-thiệu-tĩnh-trên-github-pages-4-bước) bên dưới)*
+- **Ứng dụng chính & hướng dẫn 5 bước dễ dùng (Render):** [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) *(giao diện gốc: [https://nhan-xanh.onrender.com](https://nhan-xanh.onrender.com) — có đủ AI chụp ảnh, trò chuyện trực tiếp, kho 1.000.000 câu và hoạt ảnh mượt tự tắt khi bật giảm chuyển động; gói miễn phí Render tự ngủ khi không dùng nên lần mở đầu có thể chậm ~50 giây)*.
+- **Trang giới thiệu tĩnh (Render `/gioi-thieu/`):** [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/) *(thay thế liên kết GitHub Pages cũ; thuần thông tin từ `docs/index.html`, không chạy AI tại đây, kèm công bố 4 công cụ AI)*
 
 > **Trạng thái & phạm vi hiện tại (Thử nghiệm):** Toàn bộ các phiên bản từ `v0.1.0` đến `v0.3.0` đều đang ở giai đoạn **Thử nghiệm**. Ở giai đoạn này, mô hình phân loại tập trung trước tiên vào **bệnh chổi rồng** (`choi_rong`, `healthy`, `khong_phai_la_nhan`) để kiểm chứng quy trình trước khi mở rộng sang thêm các bệnh khác trên cây nhãn.
 >
@@ -38,15 +38,12 @@
 ### Nguồn ảnh mẫu thật & Hồ sơ dự thi
 Nhãn Xanh **không** dùng ảnh vẽ AI làm ảnh mẫu kiểm tra. Trên màn hình chính chỉ hiển thị 2 ảnh mẫu nhanh (lá nhãn khỏe — Gihan Jayaweera · CC BY-SA 3.0; chùm quả nhãn — Dinkum · CC0). Trong Dev Mode có bộ 15 ảnh mẫu + 3 ảnh thử từ Wikimedia Commons (trong đó 6 ảnh `choi_rong` là ảnh minh họa tạm từ loài cây khác, cần thay bằng ảnh thực địa vườn nhãn khi huấn luyện chính thức).
 
-- **Bản giới thiệu tĩnh (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), chỉ giới thiệu mục tiêu, ảnh mẫu thật, lịch sử thử nghiệm và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot** — không chạy AI trực tiếp trên trang này)*
+- **Bản giới thiệu tĩnh (Render `/gioi-thieu/`):** [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/) *(mã nguồn tĩnh tại [docs/index.html](docs/index.html), chỉ giới thiệu mục tiêu, ảnh mẫu thật, lịch sử thử nghiệm và công bố minh bạch 4 công cụ AI: **Google AI Studio**, **Claude**, **ChatGPT**, **GitHub Copilot** — không chạy AI trực tiếp trên trang này)*
 - **Hồ sơ dự án Vòng Loại (Zenius National Championship 2026–2027 · Bảng A · THPT):** [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - **Bản khai báo hỗ trợ AI & bản quyền dữ liệu:** [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 
-### Bật trang giới thiệu tĩnh trên GitHub Pages (4 bước)
-1. **Đồng bộ mã lên GitHub:** Nhấn nút **GitHub** (hoặc đẩy commit mới lên nhánh `main`) để bảo đảm thư mục `docs/` có đủ `index.html` và `assets/`.
-2. **Mở phần cài đặt Pages:** Trên kho `Anna-bell-svg/Chat-bot-tree-`, vào **Settings → Pages**. *(Gói GitHub miễn phí yêu cầu kho ở chế độ **Public** để bật Pages công khai; nếu kho đang Private, bạn đổi sang Public trong **Settings → General → Danger Zone** khi sẵn sàng.)*
-3. **Chọn nguồn phát hành:** Tại mục **Build and deployment**, chọn **Source: Deploy from a branch**, **Branch: `main`**, thư mục **`/docs`**, rồi bấm **Save**.
-4. **Kiểm tra sau khoảng 1 phút:** Truy cập [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) trên máy tính và điện thoại để thử đổi **VI | EN**, xem ảnh mẫu thật, lịch sử phiên bản và mục khai báo 4 công cụ AI.
+### Chuyển từ GitHub Pages sang Render
+Dự án hiện dùng **Render** thay cho GitHub Pages để có đủ AI máy chủ, nén gzip và hoạt ảnh mượt. Nếu bạn từng bật GitHub Pages trên kho `Anna-bell-svg/Chat-bot-tree-`, bạn có thể vào **Settings → Pages** và chuyển **Source** sang **None** để chỉ dùng duy nhất đường dẫn [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) (và trang giới thiệu [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/)).
 
 ---
 
@@ -81,7 +78,9 @@ Mở trình duyệt tại `http://localhost:3000`.
 ### Biến môi trường
 | Biến | Bắt buộc | Mô tả |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ. |
+| `GEMINI_API_KEY` | Có (cho AI máy chủ) | Khóa API dùng phía máy chủ (dán đúng chuỗi khóa, không dư khoảng trắng hoặc dấu ngoặc kép). |
+| `GEMINI_MODEL` | Không | Mô hình mặc định cho AI máy chủ (`gemini-helium`). |
+| `GEMINI_FALLBACK_MODEL` | Không | Mô hình dự phòng tự thử lại 1 lần khi mô hình chính trả lỗi `400/404` không phải lỗi khóa API (`gemini-3.5-flash-lite`). |
 | `DEV_MODE_PASSCODE` | Bắt buộc ở bản chạy thật | Mật khẩu xác thực phía máy chủ để mở Dev Mode (nhấn 7 lần logo). |
 | `TRUST_PROXY_HOPS` | Không | Số lớp proxy tin cậy để đọc đúng IP (mặc định `1` khi `NODE_ENV=production`). |
 | `AI_RATE_LIMIT_PER_10_MIN` | Không | Giới hạn lượt gọi `/api/analyze` và `/api/chat` mỗi IP trong 10 phút (mặc định `60`). |
@@ -91,10 +90,10 @@ Mở trình duyệt tại `http://localhost:3000`.
 ### Triển khai bản đầy đủ chức năng (de-dung)
 Một lần triển khai máy chủ full-stack có đủ 3 đường dẫn: `/` (ứng dụng gốc), **`/de-dung/`** (tự bật hướng dẫn 5 bước dễ dùng kèm hoạt ảnh), và `/gioi-thieu/` (giữ nguyên trang giới thiệu tĩnh `docs/index.html`).
 
-1. **Render Blueprint (miễn phí, khuyến nghị — 3 bước):**
-   - Đăng nhập **Render**, chọn **New → Blueprint** và kết nối kho `Anna-bell-svg/Chat-bot-tree-` (Render tự đọc sẵn `render.yaml`).
-   - Điền biến môi trường `GEMINI_API_KEY` và `DEV_MODE_PASSCODE` (tùy chọn `APP_URL`).
-   - Chờ build xong, mở **`https://<ten-dich-vu>.onrender.com/de-dung/`** để chia sẻ cho người mới.
+1. **Render Blueprint (miễn phí, khuyến nghị — bản đang chạy):**
+   - Bản công khai hiện tại: [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) (ứng dụng gốc: [https://nhan-xanh.onrender.com](https://nhan-xanh.onrender.com), giới thiệu tĩnh: [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/)).
+   - Khi tự triển khai bản mới: đăng nhập **Render**, chọn **New → Blueprint**, kết nối kho `Anna-bell-svg/Chat-bot-tree-` (tự đọc `render.yaml`) và điền `GEMINI_API_KEY`, `DEV_MODE_PASSCODE` (tùy chọn `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `APP_URL`).
+   - **Nếu chat trên Render báo lỗi AI:** Vào **Environment** trên Render kiểm tra lại `GEMINI_API_KEY` (không dư dấu cách/ngoặc kép, đúng khóa từ Google AI Studio), kiểm tra `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL`, rồi bấm **Manual Deploy**. Trong lúc AI trực tuyến lỗi, khung chat vẫn hiện thông báo lỗi rõ ràng kèm câu trả lời tham khảo từ kho **1.000.000 tổ hợp offline**.
 2. **Cloud Run / Publish trực tiếp:** Dùng nút **Publish** trong công cụ phát triển để có ngay đường dẫn HTTPS công khai, sau đó gắn thêm `/de-dung/`.
 3. **Docker (VPS, Railway, Hugging Face Spaces...):**
    ```bash
@@ -132,8 +131,8 @@ node scripts/generate-icons.mjs       # Tạo lại bộ biểu tượng PNG PWA
 
 ### Real Sample Credits & Competition Docs
 No AI-generated images are used as test samples. The main screen shows 2 real Wikimedia Commons photos (healthy longan leaves by Gihan Jayaweera · CC BY-SA 3.0; longan fruit cluster by Dinkum · CC0). Dev Mode includes 15 reference + 3 held-out photos (the 6 witches' broom entries are temporary cross-species illustrations pending local longan field photos).
-- **Full-featured guided entry (`/de-dung/`):** Keeps 100% of original features and the 3-column layout with a 5-step smooth animated spotlight tour (respects `prefers-reduced-motion`). Deploy once via **Render Blueprint (`render.yaml`)**, **Docker (`Dockerfile`)**, or **Cloud Run Publish** to serve `/`, `/de-dung/`, and `/gioi-thieu/` together. *(GitHub Pages is static-only and cannot serve `/de-dung/` or AI API routes.)*
-- **Static showcase page (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(untouched source: [docs/index.html](docs/index.html); enable via **Settings → Pages → Deploy from a branch → `main` / `/docs`**, requires **Public** repo on free GitHub plans)*
+- **Full-featured guided entry (Render `/de-dung/`):** [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) *(root app: [https://nhan-xanh.onrender.com](https://nhan-xanh.onrender.com); replaces the old GitHub Pages link and keeps 100% of original features and the 3-column layout with a 5-step smooth animated spotlight tour honoring `prefers-reduced-motion`; free Render instances spin down when idle so the first load may take ~50s)*. Also supports Docker (`Dockerfile`) or Cloud Run Publish.
+- **Static showcase page (Render `/gioi-thieu/`):** [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/) *(untouched source: [docs/index.html](docs/index.html), no AI runs on the intro page)*
 - [docs/znc_2027_ho_so_vong_loai.md](docs/znc_2027_ho_so_vong_loai.md)
 - [docs/znc_2027_khai_bao_ho_tro.md](docs/znc_2027_khai_bao_ho_tro.md)
 

@@ -1,18 +1,53 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { AnonymousSharingInfoModal } from "@/src/components/AnonymousSharingInfoModal";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { ChatSidebar } from "@/src/components/ChatSidebar";
 import { ChatView, type ChatViewHandle } from "@/src/components/ChatView";
-import { DeveloperModeModal } from "@/src/components/DeveloperModeModal";
-import { DevToolsModal } from "@/src/components/DevToolsModal";
 import { ErrorBoundary } from "@/src/components/ErrorBoundary";
-import { FaqBankModal } from "@/src/components/FaqBankModal";
-import {
-  GuidedTourOverlay,
-  type GuidedTourMode,
-} from "@/src/components/GuidedTourOverlay";
-import { LiveCameraModal } from "@/src/components/LiveCameraModal";
+import type { GuidedTourMode } from "@/src/components/GuidedTourOverlay";
 import { DesktopSideRail } from "@/src/components/NavShell";
-import { TrainingHubModal } from "@/src/components/TrainingHubModal";
+
+const AnonymousSharingInfoModal = lazy(() =>
+  import("@/src/components/AnonymousSharingInfoModal").then((m) => ({
+    default: m.AnonymousSharingInfoModal,
+  }))
+);
+const DeveloperModeModal = lazy(() =>
+  import("@/src/components/DeveloperModeModal").then((m) => ({
+    default: m.DeveloperModeModal,
+  }))
+);
+const DevToolsModal = lazy(() =>
+  import("@/src/components/DevToolsModal").then((m) => ({
+    default: m.DevToolsModal,
+  }))
+);
+const FaqBankModal = lazy(() =>
+  import("@/src/components/FaqBankModal").then((m) => ({
+    default: m.FaqBankModal,
+  }))
+);
+const GuidedTourOverlay = lazy(() =>
+  import("@/src/components/GuidedTourOverlay").then((m) => ({
+    default: m.GuidedTourOverlay,
+  }))
+);
+const LiveCameraModal = lazy(() =>
+  import("@/src/components/LiveCameraModal").then((m) => ({
+    default: m.LiveCameraModal,
+  }))
+);
+const TrainingHubModal = lazy(() =>
+  import("@/src/components/TrainingHubModal").then((m) => ({
+    default: m.TrainingHubModal,
+  }))
+);
 import {
   PermissionPromptCard,
   type PermissionDialogState,
@@ -23,7 +58,6 @@ import {
 } from "@/src/lib/faqBank";
 import { synthesizeHardQuestionAnswer } from "@/src/shared/millionQa";
 import type { FarmerSample } from "@/src/lib/farmerSamples";
-import { testConnection } from "@/src/lib/firebase";
 import { getTranslations } from "@/src/lib/i18n";
 import {
   prepareImageFromFile,
@@ -55,18 +89,6 @@ import {
   type PermissionKind,
 } from "@/src/lib/storage";
 import {
-  getFriendlyUploadError,
-  submitScreeningContribution,
-} from "@/src/lib/submissions";
-import { countTesterImages } from "@/src/lib/testerLibraryDb";
-import {
-  classifyWithLocalModel,
-  clearLoadedLocalModel,
-  getLoadedLocalModel,
-  loadLocalModelFromFiles,
-  tryAutoLoadPublicModel,
-} from "@/src/lib/tfjsClassifier";
-import {
   DEFAULT_CONF_THRESHOLD,
   evaluateFollowUp,
   formatPercent,
@@ -92,10 +114,20 @@ import {
   saveStemProgress,
   updateVarietyBucket,
 } from "@/src/lib/stemProgress";
-import {
-  countTrainingImages,
-  saveChatScanToTrainingDb,
-} from "@/src/lib/trainingDb";
+
+function LazyModalFallback({ language }: { language: AppLanguage }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F241E]/25 backdrop-blur-[1px]"
+    >
+      <div className="rounded-xl border border-[#DCE2DB] bg-white px-4 py-2.5 text-sm font-medium text-[#1F241E] shadow-sm">
+        {language === "en" ? "Loading..." : "Đang mở..."}
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [faqModalOpen, setFaqModalOpen] = useState<boolean>(() => {
@@ -197,8 +229,12 @@ export default function App() {
   const chatViewRef = useRef<ChatViewHandle>(null);
 
   useEffect(() => {
-    void testConnection();
-  }, []);
+    if (!consentEnabled) return;
+    const timer = window.setTimeout(() => {
+      void import("@/src/lib/firebase").then((m) => m.testConnection());
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [consentEnabled]);
 
   useEffect(() => {
     saveActiveThreadId(activeThreadId);
@@ -213,8 +249,17 @@ export default function App() {
   }, [sidebarCollapsed]);
 
   useEffect(() => {
-    void countTrainingImages().then(setTrainingImageCount);
-  }, []);
+    if (!devToken) return;
+    let active = true;
+    void import("@/src/lib/trainingDb")
+      .then((m) => m.countTrainingImages())
+      .then((count) => {
+        if (active) setTrainingImageCount(count);
+      });
+    return () => {
+      active = false;
+    };
+  }, [devToken]);
 
   useEffect(() => {
     if (messagesThreadIdRef.current !== activeThreadId) return;
@@ -259,9 +304,11 @@ export default function App() {
   useEffect(() => {
     if (!devToken) return;
     let active = true;
-    void countTesterImages().then((count) => {
-      if (active) setTesterImageCount(count);
-    });
+    void import("@/src/lib/testerLibraryDb")
+      .then((m) => m.countTesterImages())
+      .then((count) => {
+        if (active) setTesterImageCount(count);
+      });
     return () => {
       active = false;
     };
@@ -273,20 +320,28 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    void tryAutoLoadPublicModel().then((loaded) => {
-      if (!cancelled && loaded) {
-        setLocalModelName(loaded.sourceName);
-        if (
-          typeof loaded.labels.threshold === "number" &&
-          loaded.labels.threshold >= 0.5 &&
-          loaded.labels.threshold <= 0.95
-        ) {
-          setThreshold(Number(loaded.labels.threshold.toFixed(2)));
-        }
-      }
-    });
+    const timer = window.setTimeout(() => {
+      void import("@/src/lib/tfjsClassifier")
+        .then((m) => m.tryAutoLoadPublicModel())
+        .then((loaded) => {
+          if (!cancelled && loaded) {
+            setLocalModelName(loaded.sourceName);
+            if (
+              typeof loaded.labels.threshold === "number" &&
+              loaded.labels.threshold >= 0.5 &&
+              loaded.labels.threshold <= 0.95
+            ) {
+              setThreshold(Number(loaded.labels.threshold.toFixed(2)));
+            }
+          }
+        })
+        .catch(() => {
+          // Ignore optional public local model probe failures.
+        });
+    }, 1500);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, []);
 
@@ -398,6 +453,9 @@ export default function App() {
     setLocalModelLoading(true);
     setLocalModelError(null);
     try {
+      const { loadLocalModelFromFiles } = await import(
+        "@/src/lib/tfjsClassifier"
+      );
       const loaded = await loadLocalModelFromFiles(files);
       setLocalModelName(loaded.sourceName);
       if (
@@ -421,7 +479,9 @@ export default function App() {
   };
 
   const handleUnloadLocalModel = () => {
-    clearLoadedLocalModel();
+    void import("@/src/lib/tfjsClassifier").then((m) =>
+      m.clearLoadedLocalModel()
+    );
     setLocalModelName(null);
     setLocalModelError(null);
   };
@@ -441,31 +501,47 @@ export default function App() {
     img: PreparedImage,
     chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
   ) => {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mimeType: img.mimeType,
-        data: img.base64Data,
-        threshold,
-        language,
-        chatContext,
-      }),
-    });
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          mimeType: img.mimeType,
+          data: img.base64Data,
+          threshold,
+          language,
+          chatContext,
+        }),
+      });
 
-    const payload = (await response.json().catch(() => ({}))) as Partial<ScanResult> & {
-      error?: string;
-    };
+      const payload = (await response.json().catch(() => ({}))) as Partial<ScanResult> & {
+        error?: string;
+      };
 
-    if (!response.ok) {
-      throw new Error(
-        payload.error ||
-          (language === "en"
-            ? "Could not connect to the screening service right now."
-            : "Không thể kết nối dịch vụ kiểm tra ảnh lúc này.")
-      );
+      if (!response.ok) {
+        throw new Error(
+          payload.error ||
+            (language === "en"
+              ? "Could not connect to the screening service right now."
+              : "Không thể kết nối dịch vụ kiểm tra ảnh lúc này.")
+        );
+      }
+      return payload;
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new Error(
+          language === "en"
+            ? "The screening request timed out. Please check your connection or retry in a moment."
+            : "Kiểm tra ảnh mất quá lâu. Bạn kiểm tra mạng hoặc thử lại sau ít giây nhé."
+        );
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
-    return payload;
   };
 
   const classifyImageShared = async (
@@ -474,29 +550,31 @@ export default function App() {
     chatContext: Array<{ role: "user" | "assistant"; text: string }> = []
   ): Promise<ScanResult> => {
     const parsedStem = parseStemFilename(fileName);
-    const localReady = Boolean(getLoadedLocalModel());
-    if (localReady) {
-      const localRes = await classifyWithLocalModel(
-        img.previewDataUrl,
-        threshold,
-        language
-      );
-      return {
-        id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        createdAt: new Date().toISOString(),
-        imageThumb: img.thumbDataUrl,
-        fileName,
-        label: localRes.label,
-        name: localRes.name,
-        confidence: localRes.confidence,
-        status: localRes.status,
-        message: localRes.message,
-        observations: localRes.observations,
-        top3: localRes.top3,
-        probs: localRes.probs,
-        stemInfo: parsedStem,
-        source: "mobilenet_tfjs",
-      };
+    if (localModelName) {
+      const tfjs = await import("@/src/lib/tfjsClassifier");
+      if (tfjs.getLoadedLocalModel()) {
+        const localRes = await tfjs.classifyWithLocalModel(
+          img.previewDataUrl,
+          threshold,
+          language
+        );
+        return {
+          id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          createdAt: new Date().toISOString(),
+          imageThumb: img.thumbDataUrl,
+          fileName,
+          label: localRes.label,
+          name: localRes.name,
+          confidence: localRes.confidence,
+          status: localRes.status,
+          message: localRes.message,
+          observations: localRes.observations,
+          top3: localRes.top3,
+          probs: localRes.probs,
+          stemInfo: parsedStem,
+          source: "mobilenet_tfjs",
+        };
+      }
     }
 
     const payload = await callCloudAnalyze(img, chatContext);
@@ -557,6 +635,9 @@ export default function App() {
     );
 
     try {
+      const { submitScreeningContribution } = await import(
+        "@/src/lib/submissions"
+      );
       const id = await submitScreeningContribution({
         submissionKind: "initial",
         label: scan.label,
@@ -573,6 +654,7 @@ export default function App() {
         )
       );
     } catch (err) {
+      const { getFriendlyUploadError } = await import("@/src/lib/submissions");
       const friendly = getFriendlyUploadError(err);
       setMessages((prev) =>
         prev.map((m) =>
@@ -597,19 +679,23 @@ export default function App() {
       window.clearTimeout(prevTimer);
     }
     const timer = window.setTimeout(() => {
-      void submitScreeningContribution({
-        submissionKind: "follow_up",
-        parentSubmissionId: parentDocId || undefined,
-        label: updated.label,
-        confidence: updated.confidence,
-        status: updated.status,
-        source: updated.source,
-        observations: updated.observations,
-        followUpAnswers: answers,
-        finalLabelAfterFollowUp: updated.followUpSummary?.topLabel,
-      }).catch(() => {
-        // Keep incremental follow-up quiet so users stay uninterrupted.
-      });
+      void import("@/src/lib/submissions")
+        .then(({ submitScreeningContribution }) =>
+          submitScreeningContribution({
+            submissionKind: "follow_up",
+            parentSubmissionId: parentDocId || undefined,
+            label: updated.label,
+            confidence: updated.confidence,
+            status: updated.status,
+            source: updated.source,
+            observations: updated.observations,
+            followUpAnswers: answers,
+            finalLabelAfterFollowUp: updated.followUpSummary?.topLabel,
+          })
+        )
+        .catch(() => {
+          // Keep incremental follow-up quiet so users stay uninterrupted.
+        });
       followUpTimersRef.current.delete(key);
     }, 1500);
     followUpTimersRef.current.set(key, timer);
@@ -694,15 +780,19 @@ export default function App() {
                   ),
                 }
               : undefined;
-          void saveChatScanToTrainingDb({
-            imageDataUrl: storedUrl,
-            fileName,
-            label: safeLabel,
-            confidence: scan.confidence,
-            probs: safeProbs,
-          }).then(({ totalCount }) => {
-            setTrainingImageCount(totalCount);
-          });
+          void import("@/src/lib/trainingDb")
+            .then(({ saveChatScanToTrainingDb }) =>
+              saveChatScanToTrainingDb({
+                imageDataUrl: storedUrl,
+                fileName,
+                label: safeLabel,
+                confidence: scan.confidence,
+                probs: safeProbs,
+              })
+            )
+            .then(({ totalCount }) => {
+              setTrainingImageCount(totalCount);
+            });
         }
       }
     } catch (err) {
@@ -803,19 +893,23 @@ export default function App() {
       setChatContextResult((prev) => (prev?.id === scan.id ? updated : prev));
 
       if (!meta?.isSample && consentEnabled) {
-        void submitScreeningContribution({
-          submissionKind: "cross_check",
-          parentSubmissionId: meta?.docId || undefined,
-          label: scan.label,
-          confidence: scan.confidence,
-          status: scan.status,
-          source: scan.source,
-          observations: payload.observations || scan.observations,
-          crossCheckLabel: crossCheck.label,
-          crossCheckConfidence: crossCheck.confidence,
-        }).catch(() => {
-          // Non-blocking.
-        });
+        void import("@/src/lib/submissions")
+          .then(({ submitScreeningContribution }) =>
+            submitScreeningContribution({
+              submissionKind: "cross_check",
+              parentSubmissionId: meta?.docId || undefined,
+              label: scan.label,
+              confidence: scan.confidence,
+              status: scan.status,
+              source: scan.source,
+              observations: payload.observations || scan.observations,
+              crossCheckLabel: crossCheck.label,
+              crossCheckConfidence: crossCheck.confidence,
+            })
+          )
+          .catch(() => {
+            // Non-blocking.
+          });
       }
     } catch (err) {
       const errText =
@@ -990,8 +1084,59 @@ export default function App() {
       synthesized.safetyTriggered ||
       synthesized.isOutOfScope;
 
+    let matchedFaqs: Awaited<ReturnType<typeof findBestFaqMatchesAsync>> = [];
+    let accumulated = "";
+    let lastHttpStatus: number | null = null;
+    const controller = new AbortController();
+    let timeoutId: number | null = window.setTimeout(
+      () => controller.abort(),
+      60000
+    );
+    const clearRequestTimeout = () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const buildOfflineFallbackReply = (
+      mode: "offline" | "quota" | "error"
+    ): string => {
+      const best = matchedFaqs[0];
+      const useSynth = preferSynthesized || !best;
+      const offlineAnswer = useSynth
+        ? language === "en"
+          ? synthesized.aEn
+          : synthesized.aVi
+        : formatVariedOfflineAnswer(
+            language === "en" ? best.aEn : best.aVi,
+            language
+          );
+      const prefix =
+        language === "en"
+          ? mode === "offline"
+            ? "(Offline mode — reference answer from the 1,000,000 Q&A engine)\n\n"
+            : mode === "quota"
+              ? useSynth
+                ? "(Free AI limit temporarily reached — multi-factor reference from the 1,000,000 Q&A engine)\n\n"
+                : "(Free AI limit temporarily reached — sharing a close reference answer from the 1,000,000 Q&A library)\n\n"
+              : useSynth
+                ? "(Live AI is temporarily unavailable — sharing a reference answer from the 1,000,000 Q&A engine)\n\n"
+                : "(Live AI is temporarily unavailable — sharing a close reference answer from the 1,000,000 Q&A library)\n\n"
+          : mode === "offline"
+            ? "(Đang mất mạng — thông tin tham khảo offline từ kho 1.000.000 tổ hợp)\n\n"
+            : mode === "quota"
+              ? useSynth
+                ? "(AI miễn phí tạm hết lượt — thông tin tham khảo từ ma trận 1.000.000 tổ hợp)\n\n"
+                : "(AI miễn phí tạm hết lượt trong ít phút — tôi gửi thông tin tham khảo gần nhất từ kho 1.000.000 câu hỏi)\n\n"
+              : useSynth
+                ? "(AI trực tuyến tạm chưa trả lời được — tôi gửi thông tin tham khảo từ ma trận 1.000.000 tổ hợp)\n\n"
+                : "(AI trực tuyến tạm chưa trả lời được — tôi gửi thông tin tham khảo gần nhất từ kho 1.000.000 câu hỏi)\n\n";
+      return prefix + offlineAnswer;
+    };
+
     try {
-      const matchedFaqs = await findBestFaqMatchesAsync(text, language, 3).catch(
+      matchedFaqs = await findBestFaqMatchesAsync(text, language, 3).catch(
         () => []
       );
       const faqReferences = [
@@ -1008,6 +1153,7 @@ export default function App() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           language,
           messages: historyForApi,
@@ -1026,47 +1172,16 @@ export default function App() {
       });
 
       if (!response.ok) {
+        lastHttpStatus = response.status;
         const errPayload = (await response.json().catch(() => ({}))) as {
           error?: string;
         };
-        if (response.status === 429) {
-          const best = matchedFaqs[0];
-          const useSynth = preferSynthesized || !best;
-          const offlineAnswer = useSynth
-            ? language === "en"
-              ? synthesized.aEn
-              : synthesized.aVi
-            : formatVariedOfflineAnswer(
-                language === "en" ? best.aEn : best.aVi,
-                language
-              );
-          const prefix =
-            language === "en"
-              ? useSynth
-                ? "(Free AI limit temporarily reached — multi-factor reasoning from the 1,000,000 Q&A engine)\n\n"
-                : "(Free AI limit temporarily reached — sharing a varied answer from the 1,000,000 Q&A library)\n\n"
-              : useSynth
-                ? "(AI miễn phí tạm hết lượt — tôi phân tích theo ma trận 1.000.000 tổ hợp nhé)\n\n"
-                : "(AI miễn phí tạm hết lượt trong ít phút — tôi gửi câu trả lời gần nhất từ kho 1.000.000 câu hỏi nhé)\n\n";
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? {
-                    ...m,
-                    text: prefix + offlineAnswer,
-                    fromOfflineFaq: true,
-                  }
-                : m
-            )
-          );
-          return;
-        }
-        throw new Error(
+        const errMsg =
           errPayload.error ||
-            (language === "en"
-              ? "Could not connect to the assistant right now."
-              : "Chưa kết nối được trợ lý lúc này.")
-        );
+          (language === "en"
+            ? "Could not connect to the live AI assistant right now."
+            : "Chưa kết nối được trợ lý AI trực tuyến lúc này.");
+        throw new Error(errMsg);
       }
 
       if (!response.body) {
@@ -1080,10 +1195,10 @@ export default function App() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let buffer = "";
-      let accumulated = "";
 
       while (true) {
         const { done, value } = await reader.read();
+        clearRequestTimeout();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
 
@@ -1127,53 +1242,53 @@ export default function App() {
       }
 
       if (!accumulated.trim()) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId
-              ? {
-                  ...m,
-                  text:
-                    language === "en"
-                      ? "I could not prepare a reply yet. Please try asking again."
-                      : "Tôi chưa kịp soạn câu trả lời. Bạn hỏi lại giúp tôi nhé.",
-                }
-              : m
-          )
+        throw new Error(
+          language === "en"
+            ? "The live AI returned an empty response."
+            : "Trợ lý AI chưa trả về nội dung."
         );
       }
     } catch (err) {
       const isOfflineNow =
         typeof navigator !== "undefined" && navigator.onLine === false;
-      if (isOfflineNow) {
-        const offlineAnswer = language === "en" ? synthesized.aEn : synthesized.aVi;
-        const prefix =
-          language === "en"
-            ? "(Offline mode — instant reasoning from the 1,000,000 Q&A engine)\n\n"
-            : "(Đang mất mạng — tôi suy luận offline từ kho 1.000.000 tổ hợp nhé)\n\n";
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId
-              ? {
-                  ...m,
-                  text: prefix + offlineAnswer,
-                  fromOfflineFaq: true,
-                }
-              : m
-          )
-        );
-        return;
-      }
-      const errText =
-        err instanceof Error
-          ? err.message
-          : language === "en"
-            ? "Could not send your message. Please check your connection and retry."
-            : "Tôi chưa gửi được câu hỏi. Bạn kiểm tra mạng và thử lại nhé.";
+      const isTimeout = err instanceof Error && err.name === "AbortError";
+      const mode: "offline" | "quota" | "error" = isOfflineNow
+        ? "offline"
+        : lastHttpStatus === 429
+          ? "quota"
+          : "error";
+
+      const errText = isOfflineNow
+        ? language === "en"
+          ? "You appear to be offline. Showing reference info from the 1,000,000 Q&A engine."
+          : "Thiết bị đang mất mạng. Tôi hiển thị thông tin tham khảo từ kho 1.000.000 tổ hợp."
+        : isTimeout
+          ? language === "en"
+            ? "The live AI took too long to respond. Showing an offline reference answer below."
+            : "Trợ lý AI phản hồi quá lâu. Tôi hiển thị trước thông tin tham khảo offline bên dưới nhé."
+          : err instanceof Error && err.message.trim()
+            ? err.message
+            : language === "en"
+              ? "Could not connect to the live AI right now. Showing an offline reference answer below."
+              : "Chưa kết nối được trợ lý AI trực tuyến lúc này. Tôi hiển thị thông tin tham khảo offline bên dưới nhé.";
+
+      const fallbackReply = buildOfflineFallbackReply(mode);
       setChatError(errText);
       setMessages((prev) =>
-        prev.filter((m) => m.id !== assistantId || m.text.length > 0)
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                text: accumulated.trim()
+                  ? `${accumulated}\n\n---\n\n${fallbackReply}`
+                  : fallbackReply,
+                fromOfflineFaq: true,
+              }
+            : m
+        )
       );
     } finally {
+      clearRequestTimeout();
       setIsStreaming(false);
     }
   };
@@ -1301,66 +1416,84 @@ export default function App() {
           />
         </main>
 
-        <LiveCameraModal
-          open={cameraModalOpen}
-          language={language}
-          onCaptureFile={(file) => void handleChatImageFile(file)}
-          onFallbackNativeCamera={() => nativeCamInputRef.current?.click()}
-          onFallbackFilePicker={() => fileInputRef.current?.click()}
-          onClose={() => setCameraModalOpen(false)}
-        />
-
-        <FaqBankModal
-          open={faqModalOpen}
-          language={language}
-          devModeActive={Boolean(devToken)}
-          onClose={() => setFaqModalOpen(false)}
-          onSelectQuestion={handleInsertOfflineQa}
-        />
-
-        <AnonymousSharingInfoModal
-          open={sharingInfoOpen}
-          language={language}
-          consentEnabled={consentEnabled}
-          onToggleConsent={handleToggleConsent}
-          onClose={() => setSharingInfoOpen(false)}
-        />
-
-        {devToken ? (
-          <TrainingHubModal
-            open={trainingHubOpen}
-            language={language}
-            threshold={threshold}
-            stemProgress={stemProgress}
-            onUpdateStemBucket={handleUpdateStemBucket}
-            onResetStemProgress={handleResetStemProgress}
-            onImageCountChange={setTrainingImageCount}
-            onClose={() => setTrainingHubOpen(false)}
-          />
+        {cameraModalOpen ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <LiveCameraModal
+              open={cameraModalOpen}
+              language={language}
+              onCaptureFile={(file) => void handleChatImageFile(file)}
+              onFallbackNativeCamera={() => nativeCamInputRef.current?.click()}
+              onFallbackFilePicker={() => fileInputRef.current?.click()}
+              onClose={() => setCameraModalOpen(false)}
+            />
+          </Suspense>
         ) : null}
 
-        <DevToolsModal
-          open={devToolsOpen && Boolean(devToken)}
-          language={language}
-          threshold={threshold}
-          testerImageCount={testerImageCount}
-          trainingImageCount={trainingImageCount}
-          stemTotalLogged={stemTotalLogged}
-          localModelName={localModelName}
-          localModelLoading={localModelLoading}
-          localModelError={localModelError}
-          onLoadLocalModelFiles={(files) =>
-            void handleLoadLocalModelFiles(files)
-          }
-          onUnloadLocalModel={handleUnloadLocalModel}
-          onSelectSample={(sample) => void handleSelectSample(sample)}
-          onTesterCountChange={setTesterImageCount}
-          onOpenTrainingHub={() => {
-            setDevToolsOpen(false);
-            setTrainingHubOpen(true);
-          }}
-          onClose={() => setDevToolsOpen(false)}
-        />
+        {faqModalOpen ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <FaqBankModal
+              open={faqModalOpen}
+              language={language}
+              devModeActive={Boolean(devToken)}
+              onClose={() => setFaqModalOpen(false)}
+              onSelectQuestion={handleInsertOfflineQa}
+            />
+          </Suspense>
+        ) : null}
+
+        {sharingInfoOpen ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <AnonymousSharingInfoModal
+              open={sharingInfoOpen}
+              language={language}
+              consentEnabled={consentEnabled}
+              onToggleConsent={handleToggleConsent}
+              onClose={() => setSharingInfoOpen(false)}
+            />
+          </Suspense>
+        ) : null}
+
+        {devToken && trainingHubOpen ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <TrainingHubModal
+              open={trainingHubOpen}
+              language={language}
+              threshold={threshold}
+              stemProgress={stemProgress}
+              onUpdateStemBucket={handleUpdateStemBucket}
+              onResetStemProgress={handleResetStemProgress}
+              onImageCountChange={setTrainingImageCount}
+              onClose={() => setTrainingHubOpen(false)}
+            />
+          </Suspense>
+        ) : null}
+
+        {devToolsOpen && devToken ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <DevToolsModal
+              open={devToolsOpen && Boolean(devToken)}
+              language={language}
+              threshold={threshold}
+              testerImageCount={testerImageCount}
+              trainingImageCount={trainingImageCount}
+              stemTotalLogged={stemTotalLogged}
+              localModelName={localModelName}
+              localModelLoading={localModelLoading}
+              localModelError={localModelError}
+              onLoadLocalModelFiles={(files) =>
+                void handleLoadLocalModelFiles(files)
+              }
+              onUnloadLocalModel={handleUnloadLocalModel}
+              onSelectSample={(sample) => void handleSelectSample(sample)}
+              onTesterCountChange={setTesterImageCount}
+              onOpenTrainingHub={() => {
+                setDevToolsOpen(false);
+                setTrainingHubOpen(true);
+              }}
+              onClose={() => setDevToolsOpen(false)}
+            />
+          </Suspense>
+        ) : null}
 
         <PermissionPromptCard
           dialog={permissionDialog}
@@ -1370,29 +1503,37 @@ export default function App() {
           onClose={() => setPermissionDialog(null)}
         />
 
-        <DeveloperModeModal
-          open={devModalOpen}
-          language={language}
-          devToken={devToken}
-          threshold={threshold}
-          localModelName={localModelName}
-          testerImageCount={testerImageCount}
-          onChangeThreshold={setThreshold}
-          onOpenWorkbench={handleOpenDevWorkbench}
-          onUnlock={(token) => setDevToken(token)}
-          onLock={handleDevLogout}
-          onClose={() => setDevModalOpen(false)}
-        />
+        {devModalOpen ? (
+          <Suspense fallback={<LazyModalFallback language={language} />}>
+            <DeveloperModeModal
+              open={devModalOpen}
+              language={language}
+              devToken={devToken}
+              threshold={threshold}
+              localModelName={localModelName}
+              testerImageCount={testerImageCount}
+              onChangeThreshold={setThreshold}
+              onOpenWorkbench={handleOpenDevWorkbench}
+              onUnlock={(token) => setDevToken(token)}
+              onLock={handleDevLogout}
+              onClose={() => setDevModalOpen(false)}
+            />
+          </Suspense>
+        ) : null}
 
-        <GuidedTourOverlay
-          mode={guideMode}
-          stepIndex={guideStepIndex}
-          language={language}
-          onStart={handleStartGuide}
-          onStepChange={setGuideStepIndex}
-          onClose={handleCloseGuide}
-          onRequestSidebarState={handleGuideSidebarState}
-        />
+        {guideMode !== "closed" ? (
+          <Suspense fallback={null}>
+            <GuidedTourOverlay
+              mode={guideMode}
+              stepIndex={guideStepIndex}
+              language={language}
+              onStart={handleStartGuide}
+              onStepChange={setGuideStepIndex}
+              onClose={handleCloseGuide}
+              onRequestSidebarState={handleGuideSidebarState}
+            />
+          </Suspense>
+        ) : null}
       </div>
     </ErrorBoundary>
   );

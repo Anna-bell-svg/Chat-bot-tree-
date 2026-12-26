@@ -1,4 +1,5 @@
 import "dotenv/config";
+import compression from "compression";
 import crypto from "crypto";
 import express from "express";
 import fs from "fs";
@@ -40,16 +41,61 @@ const STEM_LEAF_AGE_VALUES: readonly StemLeafAge[] = [
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT_DIR =
+  path.basename(__dirname) === "dist-server"
+    ? path.resolve(__dirname, "..")
+    : __dirname;
 const isProduction = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT) || 3000;
 
-const GEMINI_MODEL = "gemini-helium";
+const DEFAULT_GEMINI_MODEL = "gemini-helium";
+const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const SAFE_MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
+
+function getCleanEnv(name: string): string {
+  const raw = process.env[name];
+  if (typeof raw !== "string") return "";
+  let cleaned = raw.trim();
+  if (
+    cleaned.length >= 2 &&
+    ((cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+      (cleaned.startsWith("'") && cleaned.endsWith("'")))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+  return cleaned;
+}
+
+function getGeminiApiKey(): string {
+  return getCleanEnv("GEMINI_API_KEY");
+}
+
+function getGeminiModelConfig(): { primaryModel: string; fallbackModel: string } {
+  const envPrimary = getCleanEnv("GEMINI_MODEL");
+  const envFallback = getCleanEnv("GEMINI_FALLBACK_MODEL");
+  const primaryModel =
+    envPrimary && SAFE_MODEL_RE.test(envPrimary)
+      ? envPrimary
+      : DEFAULT_GEMINI_MODEL;
+  const fallbackModel =
+    envFallback && SAFE_MODEL_RE.test(envFallback)
+      ? envFallback
+      : DEFAULT_FALLBACK_MODEL;
+  return { primaryModel, fallbackModel };
+}
+
+function getPlainBody(body: unknown): Record<string, unknown> {
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    return body as Record<string, unknown>;
+  }
+  return {};
+}
 
 function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw Object.assign(
-      new Error("Chưa cấu hình GEMINI_API_KEY trong môi trường máy chủ."),
+      new Error("MISSING_GEMINI_API_KEY"),
       { statusCode: 500 }
     );
   }
@@ -59,44 +105,147 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
-function formatApiError(err: unknown): { status: number; message: string } {
+function extractUpstreamErrorText(err: unknown): {
+  status: number;
+  rawText: string;
+} {
   const maybeErr = err as {
     status?: number;
     statusCode?: number;
     message?: string;
+    body?: unknown;
+    error?: { message?: string; status?: string; code?: number };
+    cause?: { message?: string };
   };
-  const code = maybeErr?.status || maybeErr?.statusCode || 500;
-  const rawMessage = maybeErr?.message || "";
+  const status =
+    Number(maybeErr?.status) ||
+    Number(maybeErr?.statusCode) ||
+    Number(maybeErr?.error?.code) ||
+    500;
+  const parts: string[] = [];
+  if (typeof maybeErr?.body === "string" && maybeErr.body.trim()) {
+    try {
+      const parsed = JSON.parse(maybeErr.body) as {
+        error?: { message?: string; status?: string };
+        message?: string;
+      };
+      if (parsed?.error?.status) parts.push(parsed.error.status);
+      if (parsed?.error?.message) parts.push(parsed.error.message);
+      else if (parsed?.message) parts.push(parsed.message);
+      else parts.push(maybeErr.body);
+    } catch {
+      parts.push(maybeErr.body);
+    }
+  } else if (maybeErr?.body && typeof maybeErr.body === "object") {
+    try {
+      parts.push(JSON.stringify(maybeErr.body));
+    } catch {
+      // Ignore unserializable body objects.
+    }
+  }
+  if (maybeErr?.error?.status) parts.push(maybeErr.error.status);
+  if (maybeErr?.error?.message) parts.push(maybeErr.error.message);
+  if (typeof maybeErr?.message === "string" && maybeErr.message.trim()) {
+    parts.push(maybeErr.message);
+  }
+  if (typeof maybeErr?.cause?.message === "string" && maybeErr.cause.message.trim()) {
+    parts.push(maybeErr.cause.message);
+  }
+  const combined = parts.join(" | ").replace(/\{"httpMeta":.*$/s, "").trim();
+  return { status, rawText: combined.slice(0, 600) };
+}
 
-  if (/API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMessage) || code === 403) {
+function isAuthError(err: unknown): boolean {
+  const { status, rawText } = extractUpstreamErrorText(err);
+  if (status === 401 || status === 403) return true;
+  return /API_KEY_INVALID|API key not valid|API key expired|PERMISSION_DENIED|UNAUTHENTICATED|invalid api key/i.test(
+    rawText
+  );
+}
+
+function shouldRetryWithFallback(
+  err: unknown,
+  primaryModel: string
+): { retry: boolean; model: string; omitThinking: boolean } {
+  if (isAuthError(err)) {
+    return { retry: false, model: primaryModel, omitThinking: false };
+  }
+  const { status, rawText } = extractUpstreamErrorText(err);
+  if (status !== 400 && status !== 404) {
+    return { retry: false, model: primaryModel, omitThinking: false };
+  }
+  const { fallbackModel } = getGeminiModelConfig();
+  const mentionsThinking = /thinking|generation_config/i.test(rawText);
+  if (fallbackModel && fallbackModel !== primaryModel) {
+    return { retry: true, model: fallbackModel, omitThinking: true };
+  }
+  if (mentionsThinking) {
+    return { retry: true, model: primaryModel, omitThinking: true };
+  }
+  return { retry: false, model: primaryModel, omitThinking: false };
+}
+
+function formatApiError(
+  err: unknown,
+  lang: "vi" | "en" = "vi"
+): { status: number; code: string; message: string } {
+  const { status, rawText } = extractUpstreamErrorText(err);
+  const isEn = lang === "en";
+
+  if (/MISSING_GEMINI_API_KEY|GEMINI_API_KEY/i.test(rawText)) {
     return {
-      status: code === 403 ? 403 : 400,
-      message:
-        "Khóa API không hợp lệ hoặc không có quyền truy cập. Vui lòng kiểm tra trong mục Settings > Secrets.",
+      status: 500,
+      code: "missing_key",
+      message: isEn
+        ? "Server AI key (GEMINI_API_KEY) is not configured yet. Please set it in Render Environment or Secrets."
+        : "Máy chủ chưa cấu hình GEMINI_API_KEY. Bạn kiểm tra mục Environment trên Render (hoặc Secrets) nhé.",
     };
   }
-  if (/RESOURCE_EXHAUSTED/i.test(rawMessage) || code === 429) {
+  if (isAuthError(err)) {
+    return {
+      status: status === 403 ? 403 : 400,
+      code: "invalid_key",
+      message: isEn
+        ? "The server AI key is invalid, expired, or lacks permission. Please double-check GEMINI_API_KEY (without extra spaces or quotes)."
+        : "Khóa AI trên máy chủ chưa hợp lệ, đã hết hạn hoặc thiếu quyền. Bạn kiểm tra lại GEMINI_API_KEY (không thừa khoảng trắng hay dấu ngoặc kép) nhé.",
+    };
+  }
+  if (/RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawText) || status === 429) {
     return {
       status: 429,
-      message:
-        "Hệ thống AI tạm thời vượt hạn mức yêu cầu. Vui lòng thử lại sau ít phút.",
+      code: "quota",
+      message: isEn
+        ? "Free AI usage limit temporarily reached. Please try again in a few minutes."
+        : "Hệ thống AI tạm thời vượt hạn mức yêu cầu. Bạn thử lại sau ít phút nhé.",
     };
   }
-  if (/GEMINI_API_KEY/i.test(rawMessage)) {
-    return { status: 500, message: rawMessage };
-  }
-  if (code >= 400 && code < 500) {
+  if (
+    /NOT_FOUND|model.*not.*found|unsupported.*model|not supported/i.test(rawText) ||
+    status === 404
+  ) {
     return {
-      status: code,
-      message:
-        rawMessage ||
-        "Yêu cầu gửi lên không hợp lệ. Vui lòng kiểm tra lại ảnh.",
+      status: 502,
+      code: "model_error",
+      message: isEn
+        ? "The configured AI model is unavailable for this API key. Check GEMINI_MODEL on the server."
+        : "Mô hình AI đang cấu hình chưa dùng được với khóa API này. Bạn kiểm tra biến GEMINI_MODEL trên máy chủ nhé.",
+    };
+  }
+  if (status >= 400 && status < 500) {
+    return {
+      status,
+      code: "bad_request",
+      message: isEn
+        ? "The AI service rejected this request (check GEMINI_API_KEY or GEMINI_MODEL on the server)."
+        : "Dịch vụ AI tạm từ chối yêu cầu này (bạn kiểm tra lại GEMINI_API_KEY hoặc GEMINI_MODEL trên máy chủ nhé).",
     };
   }
   return {
-    status: 500,
-    message:
-      "Không thể kết nối dịch vụ AI vào lúc này. Vui lòng thử lại sau.",
+    status: 502,
+    code: "upstream_error",
+    message: isEn
+      ? "Could not reach the AI service right now. Please try again shortly."
+      : "Chưa kết nối được dịch vụ AI lúc này. Bạn thử lại sau ít phút nhé.",
   };
 }
 
@@ -235,9 +384,57 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "14mb" }));
+// Enable gzip compression for text/JSON/JS/CSS responses, but never buffer SSE streams.
+app.use(
+  compression({
+    threshold: 1024,
+    filter: (req, res) => {
+      if (
+        req.path === "/api/chat" ||
+        req.headers.accept?.includes("text/event-stream")
+      ) {
+        return false;
+      }
+      return compression.filter(req, res);
+    },
+  })
+);
+
+// Route-scoped JSON limits reduce peak RAM on small instances (e.g. Render 512 MB).
+const smallJsonParser = express.json({ limit: "32kb" });
+const chatJsonParser = express.json({ limit: "512kb" });
+const analyzeJsonParser = express.json({ limit: "14mb" });
+app.use("/api/dev", smallJsonParser);
+app.use("/api/chat", chatJsonParser);
+app.use("/api/analyze", analyzeJsonParser);
+
+// Catch malformed JSON or oversized payloads cleanly without leaking stack traces.
+app.use(
+  (
+    err: { type?: string; status?: number },
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (err?.type === "entity.parse.failed" || err instanceof SyntaxError) {
+      res.status(400).json({ error: "Dữ liệu JSON gửi lên không hợp lệ." });
+      return;
+    }
+    if (err?.type === "entity.too.large" || err?.status === 413) {
+      res.status(413).json({
+        error:
+          req.path === "/api/analyze"
+            ? "Dữ liệu ảnh quá lớn. Vui lòng chọn ảnh nhẹ hơn."
+            : "Dữ liệu gửi lên quá lớn. Vui lòng rút gọn và thử lại.",
+      });
+      return;
+    }
+    next(err);
+  }
+);
 
 app.get("/api/health", (_req, res) => {
+  const { primaryModel } = getGeminiModelConfig();
   res.json({
     status: "ok",
     service: "nhan-xanh",
@@ -245,7 +442,8 @@ app.get("/api/health", (_req, res) => {
     stage: "Thử nghiệm",
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(getGeminiApiKey()),
+    aiModel: primaryModel,
   });
 });
 
@@ -391,7 +589,8 @@ app.get("/api/dev/config", (_req, res) => {
 });
 
 app.post("/api/dev/setup", (req, res) => {
-  const rawLang = (req.body as { language?: string } | undefined)?.language;
+  const body = getPlainBody(req.body);
+  const rawLang = typeof body.language === "string" ? body.language : undefined;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
   if (isProduction && getEnvPasscode().length === 0) {
     res.status(403).json({
@@ -411,9 +610,7 @@ app.post("/api/dev/setup", (req, res) => {
     });
     return;
   }
-  const passcode = String(
-    (req.body as { passcode?: unknown } | undefined)?.passcode || ""
-  ).trim();
+  const passcode = String(body.passcode || "").trim();
   if (passcode.length < 6 || passcode.length > 64) {
     res.status(400).json({
       error:
@@ -429,7 +626,8 @@ app.post("/api/dev/setup", (req, res) => {
 });
 
 app.post("/api/dev/verify", (req, res) => {
-  const rawLang = (req.body as { language?: string } | undefined)?.language;
+  const body = getPlainBody(req.body);
+  const rawLang = typeof body.language === "string" ? body.language : undefined;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
   const ip = getClientIp(req);
   const limit = checkRateLimit(ip);
@@ -443,9 +641,7 @@ app.post("/api/dev/verify", (req, res) => {
     return;
   }
 
-  const passcode = String(
-    (req.body as { passcode?: unknown } | undefined)?.passcode || ""
-  ).trim();
+  const passcode = String(body.passcode || "").trim();
   if (!passcode) {
     res.status(400).json({
       error:
@@ -495,13 +691,16 @@ app.get("/api/dev/status", (req, res) => {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
+  const { primaryModel, fallbackModel } = getGeminiModelConfig();
   res.json({
     version: "0.3.0",
     stage: "Thử nghiệm",
     service: "nhan-xanh",
     nodeVersion: process.version,
     uptimeSeconds: Math.round(process.uptime()),
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(getGeminiApiKey()),
+    aiModel: primaryModel,
+    aiFallbackModel: fallbackModel,
     envPasscodeConfigured: getEnvPasscode().length > 0,
     activeSessions: devSessions.size,
     timestamp: new Date().toISOString(),
@@ -517,13 +716,14 @@ app.post("/api/dev/logout", (req, res) => {
 });
 
 app.post("/api/analyze", async (req, res) => {
-  const rawLang = (req.body as { language?: string } | undefined)?.language;
+  const body = getPlainBody(req.body);
+  const rawLang = typeof body.language === "string" ? body.language : undefined;
   const lang: "vi" | "en" = rawLang === "en" ? "en" : "vi";
   if (!checkAiRateLimit(req, res, lang)) {
     return;
   }
   try {
-    const reqCheck = validateAnalyzeRequest(req.body);
+    const reqCheck = validateAnalyzeRequest(body);
     if (!reqCheck.ok) {
       res.status(reqCheck.error.status).json({ error: reqCheck.error.message });
       return;
@@ -595,31 +795,43 @@ Required rules:
           : "Chưa có lịch sử trò chuyện trước đó. Hãy phân tích ảnh thuần từ hình ảnh theo đúng 3 lớp (choi_rong, healthy, khong_phai_la_nhan), viết nhận xét & bài giải thích chi tiết bằng tiếng Việt và trả về JSON.";
 
     const ai = getAiClient();
-    const interaction = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction:
-        lang === "en" ? englishSystemInstruction : viSystemInstruction,
-      input: [
-        {
-          type: "image",
-          mime_type: mimeType,
-          data: base64Payload,
-        },
-        {
+    const { primaryModel } = getGeminiModelConfig();
+    const runAnalyze = (model: string, omitThinking: boolean) =>
+      ai.interactions.create({
+        model,
+        system_instruction:
+          lang === "en" ? englishSystemInstruction : viSystemInstruction,
+        input: [
+          {
+            type: "image",
+            mime_type: mimeType,
+            data: base64Payload,
+          },
+          {
+            type: "text",
+            text: promptText,
+          },
+        ],
+        ...(omitThinking ? {} : { generation_config: { thinking_level: "low" } }),
+        response_format: {
           type: "text",
-          text: promptText,
+          mime_type: "application/json",
+          schema: ANALYZE_SCHEMA,
         },
-      ],
-      generation_config: {
-        thinking_level: "low",
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: ANALYZE_SCHEMA,
-      },
-      store: false,
-    });
+        store: false,
+      });
+
+    let interaction;
+    try {
+      interaction = await runAnalyze(primaryModel, false);
+    } catch (primaryErr) {
+      const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
+      if (!retryPlan.retry) throw primaryErr;
+      console.warn(
+        `[/api/analyze] Retrying with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
+      );
+      interaction = await runAnalyze(retryPlan.model, retryPlan.omitThinking);
+    }
 
     const rawText = interaction.output_text?.trim();
     if (!rawText) {
@@ -802,25 +1014,25 @@ Required rules:
       stemVisual,
     });
   } catch (err) {
-    const formatted = formatApiError(err);
-    const errMsg =
-      lang === "en" && formatted.status === 429
-        ? "Free AI usage limit temporarily reached. Please try again in a few minutes."
-        : lang === "en" && formatted.status >= 500
-          ? "Could not connect to the AI service right now. Please try again shortly."
-          : formatted.message;
-    res.status(formatted.status).json({ error: errMsg });
+    const { status, rawText } = extractUpstreamErrorText(err);
+    console.error("[/api/analyze] error:", status, rawText);
+    const formatted = formatApiError(err, lang);
+    res.status(formatted.status).json({
+      error: formatted.message,
+      errorCode: formatted.code,
+    });
   }
 });
 
 app.post("/api/chat", async (req, res) => {
-  const rawChatLang = (req.body as { language?: string } | undefined)?.language;
+  const body = getPlainBody(req.body);
+  const rawChatLang = typeof body.language === "string" ? body.language : undefined;
   const chatLang: "vi" | "en" = rawChatLang === "en" ? "en" : "vi";
   if (!checkAiRateLimit(req, res, chatLang)) {
     return;
   }
   try {
-    const { messages, lastResult, language, faqReferences } = req.body as {
+    const { messages, lastResult, language, faqReferences } = body as {
       messages?: Array<{ role?: string; text?: string }>;
       language?: "vi" | "en";
       faqReferences?: Array<{ q?: string; a?: string }>;
@@ -904,10 +1116,14 @@ app.post("/api/chat", async (req, res) => {
       const obsText =
         Array.isArray(lastResult.observations) &&
         lastResult.observations.length > 0
-          ? ` Dấu hiệu quan sát: ${lastResult.observations.join("; ")}.`
+          ? chatLang === "en"
+            ? ` Observations: ${lastResult.observations.join("; ")}.`
+            : ` Dấu hiệu quan sát: ${lastResult.observations.join("; ")}.`
           : "";
       const followText = lastResult.followUpAction
-        ? ` Đề xuất sau hỏi xác nhận: ${lastResult.followUpAction}.`
+        ? chatLang === "en"
+          ? ` Follow-up suggestion: ${lastResult.followUpAction}.`
+          : ` Đề xuất sau hỏi xác nhận: ${lastResult.followUpAction}.`
         : "";
       systemInstruction += `\n\nLatest screening result (text only, no image): label=${lastResult.label || "unknown"}, name="${lastResult.name}", confidence=${Math.round(lastResult.confidence * 100)}%, status=${lastResult.status || "ok"}.${obsText}${followText}`;
     }
@@ -925,55 +1141,96 @@ app.post("/api/chat", async (req, res) => {
     );
 
     const ai = getAiClient();
-    const stream = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: systemInstruction,
-      input: inputSteps,
-      generation_config: {
-        thinking_level: "minimal",
-      },
-      stream: true,
-      store: false,
-    });
+    const { primaryModel } = getGeminiModelConfig();
+    const runChatStream = (model: string, omitThinking: boolean) =>
+      ai.interactions.create({
+        model,
+        system_instruction: systemInstruction,
+        input: inputSteps,
+        ...(omitThinking ? {} : { generation_config: { thinking_level: "minimal" } }),
+        stream: true,
+        store: false,
+      });
+
+    let stream;
+    try {
+      stream = await runChatStream(primaryModel, false);
+    } catch (primaryErr) {
+      const retryPlan = shouldRetryWithFallback(primaryErr, primaryModel);
+      if (!retryPlan.retry) throw primaryErr;
+      console.warn(
+        `[/api/chat] Retrying with model=${retryPlan.model} (omitThinking=${retryPlan.omitThinking})`
+      );
+      stream = await runChatStream(retryPlan.model, retryPlan.omitThinking);
+    }
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders?.();
 
     let closed = false;
-    req.on("close", () => {
-      closed = true;
+    // Listen on `res`, NOT `req`: in Node 18+/22+/26+, `req` emits "close" right after
+    // express.json() finishes reading the POST body, prematurely aborting SSE streams.
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        closed = true;
+      }
     });
 
+    let wroteText = false;
     for await (const event of stream) {
-      if (closed) break;
+      if (closed || res.writableEnded) break;
       if (
         event.event_type === "step.delta" &&
         event.delta.type === "text" &&
         event.delta.text
       ) {
+        wroteText = true;
         res.write(`data: ${JSON.stringify({ delta: event.delta.text })}\n\n`);
       }
     }
 
-    if (!closed) {
-      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    if (!closed && !res.writableEnded) {
+      if (!wroteText) {
+        res.write(
+          `data: ${JSON.stringify({
+            error:
+              chatLang === "en"
+                ? "The AI service returned an empty reply. Please try again."
+                : "Dịch vụ AI trả về nội dung trống. Bạn thử hỏi lại nhé.",
+            errorCode: "empty_response",
+          })}\n\n`
+        );
+      } else {
+        res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      }
       res.end();
     }
   } catch (err) {
-    const formatted = formatApiError(err);
+    const { status, rawText } = extractUpstreamErrorText(err);
+    console.error("[/api/chat] error:", status, rawText);
+    const formatted = formatApiError(err, chatLang);
     if (!res.headersSent) {
-      res.status(formatted.status).json({ error: formatted.message });
-    } else {
-      res.write(`data: ${JSON.stringify({ error: formatted.message })}\n\n`);
+      res.status(formatted.status).json({
+        error: formatted.message,
+        errorCode: formatted.code,
+      });
+    } else if (!res.writableEnded) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: formatted.message,
+          errorCode: formatted.code,
+        })}\n\n`
+      );
       res.end();
     }
   }
 });
 
 async function startServer() {
-  const showcaseDir = path.resolve(__dirname, "docs");
+  const showcaseDir = path.resolve(ROOT_DIR, "docs");
   const showcaseIndex = path.join(showcaseDir, "index.html");
   const showcaseAssets = path.join(showcaseDir, "assets");
   app.use(
@@ -981,7 +1238,7 @@ async function startServer() {
     express.static(showcaseAssets, {
       index: false,
       dotfiles: "ignore",
-      maxAge: "1h",
+      maxAge: "7d",
     })
   );
   app.get("/gioi-thieu", (req, res) => {
@@ -1018,11 +1275,43 @@ async function startServer() {
   });
 
   if (isProduction) {
-    const distDir = path.resolve(__dirname, "dist");
-    app.use(express.static(distDir));
+    const distDir = path.resolve(ROOT_DIR, "dist");
+    app.use(
+      express.static(distDir, {
+        etag: true,
+        lastModified: true,
+        setHeaders: (res, filePath) => {
+          const normalized = filePath.replace(/\\/g, "/");
+          if (
+            normalized.endsWith("/index.html") ||
+            normalized.endsWith("/sw.js") ||
+            normalized.endsWith("/registerSW.js") ||
+            normalized.endsWith("/manifest.webmanifest")
+          ) {
+            res.setHeader("Cache-Control", "no-cache");
+          } else if (normalized.includes("/assets/")) {
+            res.setHeader(
+              "Cache-Control",
+              "public, max-age=31536000, immutable"
+            );
+          } else if (
+            normalized.includes("/data/faq_10000/") &&
+            normalized.endsWith(".json")
+          ) {
+            res.setHeader(
+              "Cache-Control",
+              "public, max-age=86400, stale-while-revalidate=604800"
+            );
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=604800");
+          }
+        },
+      })
+    );
     app.get("*", (_req, res) => {
       const indexFile = path.join(distDir, "index.html");
       if (fs.existsSync(indexFile)) {
+        res.setHeader("Cache-Control", "no-cache");
         res.sendFile(indexFile);
       } else {
         res.status(404).send("Build not found.");

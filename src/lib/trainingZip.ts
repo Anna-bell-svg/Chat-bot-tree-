@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import type { ActiveClassKey } from "@/src/shared/longan";
 import {
   assignStratifiedSplits,
@@ -158,6 +157,7 @@ export async function importDatasetFromFiles(params: {
   for (const file of files) {
     const lowerName = file.name.toLowerCase();
     if (lowerName.endsWith(".zip")) {
+      const { default: JSZip } = await import("jszip");
       const zip = await JSZip.loadAsync(file);
 
       // Detect portable Nhãn Xanh manifest if present
@@ -330,6 +330,7 @@ export async function exportPortableTrainingZip(params: {
   onProgress?: (label: string) => void;
 }): Promise<void> {
   const { images, rounds, includeModel, onProgress } = params;
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const usedNames = new Set<string>();
 

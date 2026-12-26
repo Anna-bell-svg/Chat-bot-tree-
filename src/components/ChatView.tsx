@@ -540,8 +540,10 @@ export const ChatView = forwardRef<ChatViewHandle, ChatViewProps>(
                       >
                         <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-[#E7F1EA] sm:h-16 sm:w-20">
                           <img
-                            src={sample.src}
+                            src={sample.thumbSrc || sample.src}
                             alt={sample.alt}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                           />

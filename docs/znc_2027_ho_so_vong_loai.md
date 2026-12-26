@@ -15,9 +15,9 @@
 | Mục | Nội dung |
 | --- | --- |
 | Tên sản phẩm | **Nhãn Xanh** — Hỗ trợ xác định một số bệnh trên cây nhãn & cung cấp thông tin tham khảo song ngữ |
-| Bản web đầy đủ chức năng + hướng dẫn dễ dùng (`/de-dung/`) | Chạy trên **Render / Docker / Cloud Run Publish** *(giữ nguyên cấu trúc và 100% tính năng gốc, thêm hướng dẫn 5 bước có hoạt ảnh hỗ trợ giảm chuyển động — xem hướng dẫn 3 bước trong `README.md`)* |
-| Đường dẫn trang giới thiệu tĩnh (GitHub Pages / `/gioi-thieu/`) | [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/) *(giữ nguyên trang giới thiệu thuần thông tin `docs/index.html`, không chạy AI tại đây, kèm công bố 4 công cụ AI)* |
-| Kho mã nguồn mở (MIT) | [https://github.com/Anna-bell-svg/Chat-bot-tree-](https://github.com/Anna-bell-svg/Chat-bot-tree-) *(chuyển sang **Public** khi bật GitHub Pages miễn phí / nộp bài)* |
+| Bản web đầy đủ chức năng + hướng dẫn dễ dùng (Render `/de-dung/`) | [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) *(ứng dụng gốc: [https://nhan-xanh.onrender.com](https://nhan-xanh.onrender.com) — thay thế đường dẫn GitHub Pages cũ, giữ nguyên 100% tính năng gốc kèm hướng dẫn 5 bước có hoạt ảnh hỗ trợ giảm chuyển động)* |
+| Đường dẫn trang giới thiệu tĩnh (Render `/gioi-thieu/`) | [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/) *(giữ nguyên trang giới thiệu thuần thông tin `docs/index.html`, không chạy AI tại đây, kèm công bố 4 công cụ AI)* |
+| Kho mã nguồn mở (MIT) | [https://github.com/Anna-bell-svg/Chat-bot-tree-](https://github.com/Anna-bell-svg/Chat-bot-tree-) *(tự triển khai trực tiếp lên Render)* |
 | Tên đội thi | `[Đội tự điền]` |
 | Thành viên đội (02–05 HS THPT) | `[Họ tên – Lớp – Vai trò của từng thành viên]` |
 | Trường THPT | `[Đội tự điền]` |

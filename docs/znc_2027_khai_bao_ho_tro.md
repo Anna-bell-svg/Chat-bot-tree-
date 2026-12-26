@@ -2,7 +2,8 @@
 
 **Cuộc thi:** Giải vô địch Zenius National Championship 2026–2027 (VSAR)  
 **Bảng thi:** Bảng A (THPT) — Vòng Loại (Tháng 01/2027)  
-**Trang web độc lập (GitHub Pages):** [https://anna-bell-svg.github.io/Chat-bot-tree-/](https://anna-bell-svg.github.io/Chat-bot-tree-/)  
+**Bản ứng dụng đầy đủ (Render):** [https://nhan-xanh.onrender.com/de-dung/](https://nhan-xanh.onrender.com/de-dung/) (ứng dụng gốc: [https://nhan-xanh.onrender.com](https://nhan-xanh.onrender.com))  
+**Trang giới thiệu tĩnh (Render `/gioi-thieu/`):** [https://nhan-xanh.onrender.com/gioi-thieu/](https://nhan-xanh.onrender.com/gioi-thieu/)  
 **Căn cứ thể lệ:** Mục I.6 (*Minh bạch, khai báo hỗ trợ và xác minh sản phẩm của học sinh*) và Mục IV (*Quy định chung về an toàn và kỹ thuật*).
 
 > *Ghi chú dành cho đội thi:* Bổ sung tên thật và phần việc cụ thể của từng thành viên vào Mục 1 trước khi nộp lên hệ thống `znc.zenius.edu.vn`.
@@ -26,7 +27,7 @@
 ### 2.1. Công cụ AI hoạt động thực tế bên trong sản phẩm (AI runtime)
 | Tên dịch vụ / mô hình | Vai trò trong sản phẩm | Ghi chú an toàn & bảo mật |
 | --- | --- | --- |
-| **Google Gemini API (`gemini-helium`)** | Phân tích hình ảnh lá/chồi nhãn kết hợp ngữ cảnh cuộc trò chuyện (trả JSON 3 lớp, độ tin cậy %, nhận xét quan sát và giải thích 3 phần); hỗ trợ hỏi đáp song ngữ dạng chữ | Gọi qua máy chủ trung gian `server.ts`, không lộ API key phía trình duyệt; bật chế độ `store: false` để không lưu trữ hội thoại trên API |
+| **Google Gemini API (`gemini-helium`, dự phòng `gemini-3.5-flash-lite`)** | Phân tích hình ảnh lá/chồi nhãn kết hợp ngữ cảnh cuộc trò chuyện (trả JSON 3 lớp, độ tin cậy %, nhận xét quan sát và giải thích 3 phần); hỗ trợ hỏi đáp song ngữ dạng chữ | Gọi qua máy chủ trung gian `server.ts`, không lộ API key phía trình duyệt; bật chế độ `store: false` để không lưu trữ hội thoại trên API; tự thử lại 1 lần với mô hình dự phòng nếu mô hình chính lỗi cấu hình `400/404` |
 | **TensorFlow.js / MobileNetV2 *(tùy chọn cục bộ)*** | Cho phép tester/nhà phát triển nạp mô hình riêng `.json`/`.bin` để chạy phân loại trực tiếp trên trình duyệt | Chỉ kích hoạt trong Dev Mode khi đội nạp tệp mô hình đã huấn luyện |
 | **Web Speech API (trình duyệt)** | Chuyển giọng nói thành văn bản tiếng Việt / tiếng Anh trong ô Trò chuyện | Chạy qua cơ chế xin quyền micro rõ ràng của trình duyệt |
 
