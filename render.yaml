@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nhan-xanh
+    name: nhan-xanh-local-ai
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
@@ -10,30 +10,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_MODEL
-        value: gemini-3.5-flash-lite
-      - key: GEMINI_FALLBACK_MODEL
-        value: gemini-helium
       - key: AI_PROVIDER
-        value: auto
-      - key: AI_PREFER_EXTERNAL
-        value: "false"
-      - key: OPENAI_COMPAT_BASE_URL
-        value: https://openrouter.ai/api/v1
-      - key: OPENAI_COMPAT_API_KEY
-        sync: false
-      - key: OPENAI_COMPAT_MODEL
-        value: openrouter/free
-      - key: OPENAI_COMPAT_VISION_MODEL
-        value: openrouter/free
-      - key: OPENAI_COMPAT_FALLBACK_MODEL
-        value: openrouter/free
-      - key: APP_URL
-        sync: false
-      - key: DEV_MODE_PASSCODE
-        sync: false
+        value: local_knowledge
+      - key: AI_RATE_LIMIT_PER_10_MIN
+        value: "60"
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: AI_RATE_LIMIT_PER_10_MIN
