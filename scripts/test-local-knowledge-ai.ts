@@ -52,6 +52,15 @@ test("tìm người có chuyên môn cần liên hệ", () => {
   assert.equal(r.outOfScope, false);
   assert.match(r.answer, /cán bộ khuyến nông/i);
 });
+test("tìm được tư liệu từ toàn bộ kho FAQ 10.000 câu thực tế", () => {
+  const r = answerLocalKnowledge("Lá non nhãn bị xoăn và nhăn nheo có phải bệnh chổi rồng không?", {
+    language: "vi",
+    dataDir: "public/data/faq_10000",
+  });
+  assert.equal(r.outOfScope, false);
+  assert.equal(r.sources[0]?.category, "nhan_dien");
+  assert.match(r.answer, /chưa thể khẳng định/i);
+});
 test("không crash khi thiếu dữ liệu", () => {
   const r = answerLocalKnowledge("Lá nhãn có dấu hiệu lạ", { language: "vi", records: [] });
   assert.equal(r.outOfScope, true);

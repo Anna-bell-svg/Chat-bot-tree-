@@ -34,7 +34,7 @@ interface Corpus {
   total: number;
 }
 const cache = new Map<string, Corpus>();
-const STOP = new Set(("va la cua cho toi minh ban mot nhung cac co the nao sao gi thi bi do hay duoc khong rat khi tren duoi tu voi ve can nen se da dang nay kia theo is are the a an and or to of in on for with what how can could would should do does i you my your it this that from as").split(" "));
+const STOP = new Set(("va la cua cho toi minh ban mot nhung cac co the nao sao gi ai nho thi bi do hay duoc khong rat khi tren duoi tu voi ve can nen se da dang nay kia theo is are the a an and or to of in on for with what how can could would should do does i you my your it this that from as").split(" "));
 
 function norm(s: string): string {
   return stripDiacritics(s).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
@@ -94,9 +94,20 @@ function asksChemicalDose(q: string): boolean {
 function isLonganTopic(q: string): boolean {
   return /(cay nhan|la nhan|vuon nhan|choi rong|benh choi|longan|nhan long|khuyen nong|la non)/.test(q);
 }
+function expandQueryTerms(query: string): string[] {
+  const expanded = terms(query);
+  const q = norm(query);
+  // "Who should I contact?" is a common way users ask for extension support
+  // without using the exact phrase "cán bộ khuyến nông".
+  if (/\\b(ai|nguoi nao|lien he|bao ai|chuyen gia|can bo)\\b/.test(q)) {
+    expanded.push("khuyen", "nong", "khuyen nong", "extension", "officer");
+  }
+  return [...new Set(expanded)];
+}
+
 function rank(query: string, item: IndexedFaq, corpus: Corpus): number {
   const q = norm(query);
-  const ts = [...new Set(terms(query))];
+  const ts = expandQueryTerms(query);
   let score = 0;
   let matched = 0;
   for (const t of ts) {
@@ -140,7 +151,7 @@ export function answerLocalKnowledge(query: string, options: LocalKnowledgeOptio
       aVi: language === "vi" ? r.a : "", aEn: language === "en" ? r.a : "",
     }));
   if (refs.length) corpus = makeCorpus([...corpus.records.map((r) => r.raw), ...refs]);
-  const queryTerms = terms(clean);
+  const queryTerms = expandQueryTerms(clean);
   if (!queryTerms.length || !corpus.total || !isLonganTopic(norm(clean))) {
     return { answer: safeAnswer(language), provider: "local_knowledge", matched: 0, sources: [], safetyTriggered: false, outOfScope: true };
   }
