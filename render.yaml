@@ -16,5 +16,3 @@ services:
         value: "60"
       - key: TRUST_PROXY_HOPS
         value: "1"
-      - key: AI_RATE_LIMIT_PER_10_MIN
-        value: "60"
